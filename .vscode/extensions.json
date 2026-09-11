@@ -6,6 +6,8 @@
     "recommendations": [
         // Chinese 插件
         "ms-ceintl.vscode-language-pack-zh-hans",
+        // Better Todo Tree 插件
+        "fanaticpythoner.better-todo-tree",
         // Code Spell Checker 插件
         "streetsidesoftware.code-spell-checker",
         // comment tip 插件
@@ -24,10 +26,6 @@
         "maggie.eslint-rules-zh-plugin",
         // git-commit-plugin 插件
         "redjue.git-commit-plugin",
-        // GitHub Copilot 插件
-        "github.copilot",
-        // GitHub Copilot Chat 插件
-        "github.copilot-chat",
         // GitLens 插件
         "eamodio.gitlens",
         // Import Cost 插件
@@ -50,8 +48,6 @@
         "meganrogge.template-string-converter",
         // Todo Highlight 插件
         "wayou.vscode-todo-highlight",
-        // Todo Tree 插件
-        "gruntfuggly.todo-tree",
         // Var Conversion 插件
         "xiaoxintongxue.var-conv"
     ]

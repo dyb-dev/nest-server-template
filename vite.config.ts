@@ -10,6 +10,8 @@ export const VITE_ENV = loadEnv(process.env.NODE_ENV as string, process.cwd()) a
 
 export default defineConfig({
     server: {
+        // 允许任何来源的请求，默认：'localhost'
+        host: "0.0.0.0",
         // 端口号 默认: 5173
         port: Number(VITE_ENV.VITE_PORT),
         // 端口被占用时是否报错退出 默认: false
