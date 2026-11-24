@@ -5,7 +5,6 @@
 import { CACHE_MANAGER } from "@nestjs/cache-manager"
 import { Inject, Injectable } from "@nestjs/common"
 import { pickBy } from "es-toolkit"
-import { InjectPinoLogger } from "nestjs-pino"
 
 import { HealthCheckException } from "@/exceptions"
 
@@ -15,15 +14,10 @@ import { CheckResponseDto } from "./health.dto"
 
 import type { HealthStatus } from "./health.dto"
 import type { Cache } from "@nestjs/cache-manager"
-import type { PinoLogger } from "nestjs-pino"
 
 /** 健康检查服务 */
 @Injectable()
 export class HealthService {
-
-    /** 日志记录器 */
-    @InjectPinoLogger(HealthService.name)
-    private readonly logger: PinoLogger
 
     /** 数据库服务 */
     @Inject(DatabaseService)
@@ -41,8 +35,6 @@ export class HealthService {
      */
     public async check (): Promise<CheckResponseDto> {
 
-        this.logger.info("[check] started")
-
         const [database, cache] = await Promise.all([this.checkDatabase(), this.checkCache()])
 
         const data = {
@@ -57,7 +49,6 @@ export class HealthService {
 
         }
 
-        this.logger.info("[check] completed")
         return data
 
     }

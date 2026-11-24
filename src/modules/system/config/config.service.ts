@@ -4,7 +4,6 @@
 
 import { Inject, Injectable } from "@nestjs/common"
 import { Transactional } from "@nestjs-cls/transactional"
-import { InjectPinoLogger } from "nestjs-pino"
 
 import { PaginationResponseDto } from "@/dtos"
 import { BusinessLogicException } from "@/exceptions"
@@ -25,15 +24,10 @@ import { ConfigRepository } from "./config.repository"
 import type { SysConfig, Prisma } from "@/prisma/client"
 import type { TransactionalAdapterPrisma } from "@nestjs-cls/transactional-adapter-prisma"
 import type { Request } from "express"
-import type { PinoLogger } from "nestjs-pino"
 
 /** 参数配置服务 */
 @Injectable()
 export class ConfigService {
-
-    /** 日志记录器 */
-    @InjectPinoLogger(ConfigService.name)
-    private readonly logger: PinoLogger
 
     /** 参数配置仓储 */
     @Inject(ConfigRepository)
@@ -47,12 +41,9 @@ export class ConfigService {
      */
     public async getList (params: GetListRequestDto): Promise<SysConfig[]> {
 
-        this.logger.info("[getList] started")
-
         const where = this.buildQueryWhere(params)
         const data = await this.configRepository.findMany({ where })
 
-        this.logger.info("[getList] completed")
         return data
 
     }
@@ -65,8 +56,6 @@ export class ConfigService {
      */
     public async getPageList (params: GetPageListRequestDto): Promise<PaginationResponseDto<SysConfig>> {
 
-        this.logger.info("[getPageList] started")
-
         const { page, pageSize, ...restParams } = params
 
         const where = this.buildQueryWhere(restParams)
@@ -75,7 +64,6 @@ export class ConfigService {
 
         const data = await this.configRepository.findManyByPage(skip, take, { where })
 
-        this.logger.info("[getPageList] completed")
         return data
 
     }
@@ -88,11 +76,8 @@ export class ConfigService {
      */
     public async getDetail (params: GetDetailRequestDto): Promise<SysConfig> {
 
-        this.logger.info("[getDetail] started")
-
         const data = await this.checkConfigExists(params.id)
 
-        this.logger.info("[getDetail] completed")
         return data
 
     }
@@ -107,8 +92,6 @@ export class ConfigService {
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async create (params: CreateRequestDto, user: Request["user"]): Promise<void> {
 
-        this.logger.info("[create] started")
-
         await this.checkKeyNotExists(params.key)
 
         const createData: Prisma.SysConfigCreateArgs["data"] = {
@@ -117,8 +100,6 @@ export class ConfigService {
         }
 
         await this.configRepository.create(createData)
-
-        this.logger.info("[create] completed")
 
     }
 
@@ -131,8 +112,6 @@ export class ConfigService {
      */
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async update (params: UpdateRequestDto, user: Request["user"]): Promise<void> {
-
-        this.logger.info("[update] started")
 
         const existingConfig = await this.checkConfigExists(params.id)
 
@@ -163,8 +142,6 @@ export class ConfigService {
             updatedBy: user?.username
         })
 
-        this.logger.info("[update] completed")
-
     }
 
     /**
@@ -176,8 +153,6 @@ export class ConfigService {
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async delete (params: DeleteRequestDto): Promise<void> {
 
-        this.logger.info("[delete] started")
-
         const config = await this.checkConfigExists(params.id)
 
         if (config.isSystem) {
@@ -187,8 +162,6 @@ export class ConfigService {
         }
 
         await this.configRepository.deleteById(params.id)
-
-        this.logger.info("[delete] completed")
 
     }
 
@@ -200,8 +173,6 @@ export class ConfigService {
      */
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async batchDelete (params: BatchDeleteRequestDto): Promise<void> {
-
-        this.logger.info("[batchDelete] started")
 
         const configs = await this.configRepository.findMany({
             where: { id: { in: params.ids } }
@@ -223,8 +194,6 @@ export class ConfigService {
         await this.configRepository.deleteMany({
             where: { id: { in: params.ids } }
         })
-
-        this.logger.info("[batchDelete] completed")
 
     }
 

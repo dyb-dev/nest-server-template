@@ -4,7 +4,6 @@
 
 import { forwardRef, Inject, Injectable } from "@nestjs/common"
 import { Transactional } from "@nestjs-cls/transactional"
-import { InjectPinoLogger } from "nestjs-pino"
 
 import { PaginationResponseDto } from "@/dtos"
 import { BusinessLogicException } from "@/exceptions"
@@ -26,15 +25,10 @@ import { DictItemRepository } from "./dict-item.repository"
 import type { SysDictItem, Prisma } from "@/prisma/client"
 import type { TransactionalAdapterPrisma } from "@nestjs-cls/transactional-adapter-prisma"
 import type { Request } from "express"
-import type { PinoLogger } from "nestjs-pino"
 
 /** 字典项服务 */
 @Injectable()
 export class DictItemService {
-
-    /** 日志记录器 */
-    @InjectPinoLogger(DictItemService.name)
-    private readonly logger: PinoLogger
 
     /** 字典项仓储 */
     @Inject(DictItemRepository)
@@ -52,14 +46,11 @@ export class DictItemService {
      */
     public async getList (params: GetListRequestDto): Promise<SysDictItem[]> {
 
-        this.logger.info("[getList] started")
-
         await this.dictTypeService.checkDictTypeExists(params.typeId)
 
         const where = this.buildQueryWhere(params)
         const data = await this.dictItemRepository.findMany({ where })
 
-        this.logger.info("[getList] completed")
         return data
 
     }
@@ -72,8 +63,6 @@ export class DictItemService {
      */
     public async getPageList (params: GetPageListRequestDto): Promise<PaginationResponseDto<SysDictItem>> {
 
-        this.logger.info("[getPageList] started")
-
         const { page, pageSize, ...restParams } = params
 
         await this.dictTypeService.checkDictTypeExists(restParams.typeId)
@@ -84,7 +73,6 @@ export class DictItemService {
 
         const data = await this.dictItemRepository.findManyByPage(skip, take, { where })
 
-        this.logger.info("[getPageList] completed")
         return data
 
     }
@@ -97,11 +85,8 @@ export class DictItemService {
      */
     public async getDetail (params: GetDetailRequestDto): Promise<SysDictItem> {
 
-        this.logger.info("[getDetail] started")
-
         const data = await this.checkDictItemExists(params.id)
 
-        this.logger.info("[getDetail] completed")
         return data
 
     }
@@ -116,8 +101,6 @@ export class DictItemService {
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async create (params: CreateRequestDto, user: Request["user"]): Promise<void> {
 
-        this.logger.info("[create] started")
-
         await this.dictTypeService.checkActiveDictTypeExists(params.typeId)
         await this.checkLabelNotExists(params.typeId, params.label)
         await this.checkValueNotExists(params.typeId, params.value)
@@ -128,8 +111,6 @@ export class DictItemService {
         }
 
         await this.dictItemRepository.create(createData)
-
-        this.logger.info("[create] completed")
 
     }
 
@@ -142,8 +123,6 @@ export class DictItemService {
      */
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async update (params: UpdateRequestDto, user: Request["user"]): Promise<void> {
-
-        this.logger.info("[update] started")
 
         const existingItem = await this.checkDictItemExists(params.id)
 
@@ -166,8 +145,6 @@ export class DictItemService {
             updatedBy: user?.username
         })
 
-        this.logger.info("[update] completed")
-
     }
 
     /**
@@ -179,12 +156,8 @@ export class DictItemService {
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async delete (params: DeleteRequestDto): Promise<void> {
 
-        this.logger.info("[delete] started")
-
         await this.checkDictItemExists(params.id)
         await this.dictItemRepository.deleteById(params.id)
-
-        this.logger.info("[delete] completed")
 
     }
 
@@ -196,8 +169,6 @@ export class DictItemService {
      */
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async batchDelete (params: BatchDeleteRequestDto): Promise<void> {
-
-        this.logger.info("[batchDelete] started")
 
         const dictItems = await this.dictItemRepository.findMany({
             where: { id: { in: params.ids } }
@@ -212,8 +183,6 @@ export class DictItemService {
         await this.dictItemRepository.deleteMany({
             where: { id: { in: params.ids } }
         })
-
-        this.logger.info("[batchDelete] completed")
 
     }
 

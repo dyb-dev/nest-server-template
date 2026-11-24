@@ -3,6 +3,8 @@
  */
 
 interface ImportMetaEnv {
+    // #region CODE: 开发环境 & 生产环境 环境变量
+
     /** 基础路径 */
     readonly BASE_URL: string
     /** 是否为开发环境 */
@@ -20,10 +22,6 @@ interface ImportMetaEnv {
 
     /** 全局前缀 默认: api */
     readonly VITE_GLOBAL_PREFIX: string
-    /** 上传目录 默认: uploads */
-    readonly VITE_UPLOAD_DIR: string
-    /** 上传前缀 默认: /uploads */
-    readonly VITE_UPLOAD_PREFIX: string
     /** 端口号 默认: 3000 */
     readonly VITE_PORT: string
     /** CSRF 令牌密钥 */
@@ -50,6 +48,30 @@ interface ImportMetaEnv {
      * - 格式: redis://用户名:密码@主机:端口/数据库编号
      */
     readonly VITE_CACHE_URL: string
+
+    // #endregion
+
+    // #region CODE: 开发环境 环境变量
+
+    /** 本地存储根目录 默认: storage */
+    readonly VITE_STORAGE_ROOT: string
+
+    // #endregion
+
+    // #region CODE: 生产环境 环境变量
+
+    /** 对象存储地址 */
+    readonly VITE_STORAGE_ENDPOINT: string
+    /** 对象存储地域 */
+    readonly VITE_STORAGE_REGION: string
+    /** 对象存储公共桶名称 */
+    readonly VITE_STORAGE_PUBLIC_BUCKET: string
+    /** 对象存储公共桶 AccessKey ID */
+    readonly VITE_STORAGE_PUBLIC_ACCESS_KEY_ID: string
+    /** 对象存储公共桶 AccessKey Secret */
+    readonly VITE_STORAGE_PUBLIC_ACCESS_KEY_SECRET: string
+
+    // #endregion
 }
 
 interface ImportMeta {

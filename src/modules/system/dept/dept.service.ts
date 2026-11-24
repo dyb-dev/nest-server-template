@@ -4,7 +4,6 @@
 
 import { forwardRef, Inject, Injectable } from "@nestjs/common"
 import { Transactional } from "@nestjs-cls/transactional"
-import { InjectPinoLogger } from "nestjs-pino"
 
 import { BusinessLogicException } from "@/exceptions"
 
@@ -25,15 +24,10 @@ import { DeptRepository } from "./dept.repository"
 import type { SysDept, Prisma } from "@/prisma/client"
 import type { TransactionalAdapterPrisma } from "@nestjs-cls/transactional-adapter-prisma"
 import type { Request } from "express"
-import type { PinoLogger } from "nestjs-pino"
 
 /** 部门服务 */
 @Injectable()
 export class DeptService {
-
-    /** 日志记录器 */
-    @InjectPinoLogger(DeptService.name)
-    private readonly logger: PinoLogger
 
     /** 部门仓储 */
     @Inject(DeptRepository)
@@ -55,12 +49,9 @@ export class DeptService {
      */
     public async getList (params: GetListRequestDto): Promise<Omit<SysDept, "deletedAt">[]> {
 
-        this.logger.info("[getList] started")
-
         const where = this.buildQueryWhere(params)
         const data = await this.deptRepository.findMany({ where })
 
-        this.logger.info("[getList] completed")
         return data
 
     }
@@ -75,14 +66,11 @@ export class DeptService {
         params: GetTreeRequestDto
     ): Promise<(Omit<SysDept, "deletedAt"> & { children: Omit<SysDept, "deletedAt">[] })[]> {
 
-        this.logger.info("[getTree] started")
-
         const where = this.buildQueryWhere(params)
         const data = await this.deptRepository.findMany({ where })
 
         const tree = this.buildTree(data)
 
-        this.logger.info("[getTree] completed")
         return tree
 
     }
@@ -94,8 +82,6 @@ export class DeptService {
      * @returns {Promise<Omit<SysDept, "deletedAt">>} 部门详情
      */
     public async getDetail (params: GetDetailRequestDto): Promise<Omit<SysDept, "deletedAt">> {
-
-        this.logger.info("[getDetail] started")
 
         const data = await this.deptRepository.findById(params.id, {
             include: {
@@ -111,7 +97,6 @@ export class DeptService {
 
         }
 
-        this.logger.info("[getDetail] completed")
         return data
 
     }
@@ -125,8 +110,6 @@ export class DeptService {
      */
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async create (params: CreateRequestDto, user: Request["user"]): Promise<void> {
-
-        this.logger.info("[create] started")
 
         const parentId = params.parentId ?? null
 
@@ -149,8 +132,6 @@ export class DeptService {
 
         await this.deptRepository.create(createData)
 
-        this.logger.info("[create] completed")
-
     }
 
     /**
@@ -162,8 +143,6 @@ export class DeptService {
      */
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async update (params: UpdateRequestDto, user: Request["user"]): Promise<void> {
-
-        this.logger.info("[update] started")
 
         const existingDept = await this.checkDeptExists(params.id)
 
@@ -218,8 +197,6 @@ export class DeptService {
 
         }
 
-        this.logger.info("[update] completed")
-
     }
 
     /**
@@ -230,8 +207,6 @@ export class DeptService {
      */
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async delete (params: DeleteRequestDto): Promise<void> {
-
-        this.logger.info("[delete] started")
 
         await this.checkDeptExists(params.id)
 
@@ -257,8 +232,6 @@ export class DeptService {
         }
 
         await this.deptRepository.softDeleteById(params.id)
-
-        this.logger.info("[delete] completed")
 
     }
 

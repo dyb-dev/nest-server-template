@@ -2,14 +2,17 @@
  * @FileDesc: 定时任务服务
  */
 
-import { Inject, Injectable } from "@nestjs/common"
+import { forwardRef, Inject, Injectable } from "@nestjs/common"
+import { DiscoveryService, MetadataScanner, Reflector } from "@nestjs/core"
 import { Transactional } from "@nestjs-cls/transactional"
-import { InjectPinoLogger } from "nestjs-pino"
 
+import { Job, JOB_KEY } from "@/decorators"
 import { PaginationResponseDto } from "@/dtos"
 import { BusinessLogicException } from "@/exceptions"
+import { isCronExpression } from "@/utils"
 
 import { DatabaseService } from "../../core"
+import { JobQueueService } from "../../message-queue"
 
 import {
     CreateRequestDto,
@@ -23,28 +26,46 @@ import {
     RunRequestDto
 } from "./job.dto"
 import { JobRepository } from "./job.repository"
-import { JobScheduler } from "./job.scheduler"
 
 import type { SysJob, Prisma } from "@/prisma/client"
+import type { OnModuleInit } from "@nestjs/common"
 import type { TransactionalAdapterPrisma } from "@nestjs-cls/transactional-adapter-prisma"
 import type { Request } from "express"
-import type { PinoLogger } from "nestjs-pino"
 
 /** 定时任务服务 */
 @Injectable()
-export class JobService {
-
-    /** 日志记录器 */
-    @InjectPinoLogger(JobService.name)
-    private readonly logger: PinoLogger
+export class JobService implements OnModuleInit {
 
     /** 定时任务仓储 */
     @Inject(JobRepository)
     private readonly jobRepository: JobRepository
 
-    /** 定时任务调度器 */
-    @Inject(JobScheduler)
-    private readonly jobScheduler: JobScheduler
+    /** 发现服务 */
+    @Inject(DiscoveryService)
+    private readonly discoveryService: DiscoveryService
+
+    /** 元数据扫描器 */
+    @Inject(MetadataScanner)
+    private readonly metadataScanner: MetadataScanner
+
+    /** 反射器 */
+    @Inject(Reflector)
+    private readonly reflector: Reflector
+
+    /** 定时任务队列服务 */
+    @Inject(forwardRef(() => JobQueueService))
+    private readonly jobQueueService: TWrapper<JobQueueService>
+
+    /** invokeTarget → 定时任务处理函数 映射表 */
+    private readonly invokeTargetHandlerMap = new Map<string, () => void | Promise<void>>()
+
+    /** HOOKS: 模块初始化 */
+    public async onModuleInit (): Promise<void> {
+
+        this.registerHandlers()
+        await this.initJobSchedulers()
+
+    }
 
     /**
      * 获取定时任务列表
@@ -54,12 +75,9 @@ export class JobService {
      */
     public async getList (params: GetListRequestDto): Promise<SysJob[]> {
 
-        this.logger.info("[getList] started")
-
         const where = this.buildQueryWhere(params)
         const data = await this.jobRepository.findMany({ where })
 
-        this.logger.info("[getList] completed")
         return data
 
     }
@@ -72,8 +90,6 @@ export class JobService {
      */
     public async getPageList (params: GetPageListRequestDto): Promise<PaginationResponseDto<SysJob>> {
 
-        this.logger.info("[getPageList] started")
-
         const { page, pageSize, ...restParams } = params
 
         const where = this.buildQueryWhere(restParams)
@@ -82,7 +98,6 @@ export class JobService {
 
         const data = await this.jobRepository.findManyByPage(skip, take, { where })
 
-        this.logger.info("[getPageList] completed")
         return data
 
     }
@@ -95,11 +110,8 @@ export class JobService {
      */
     public async getDetail (params: GetDetailRequestDto): Promise<SysJob> {
 
-        this.logger.info("[getDetail] started")
-
         const data = await this.checkJobExists(params.id)
 
-        this.logger.info("[getDetail] completed")
         return data
 
     }
@@ -111,14 +123,11 @@ export class JobService {
      */
     public async getAvailableInvokeTargetList (): Promise<string[]> {
 
-        this.logger.info("[getAvailableInvokeTargetList] started")
-
-        const allKeys = this.jobScheduler.getHandlerKeys()
+        const allKeys = Array.from(this.invokeTargetHandlerMap.keys())
         const jobs = await this.jobRepository.findMany()
         const usedKeys = jobs.map(job => job.invokeTarget)
         const data = allKeys.filter(key => !usedKeys.includes(key))
 
-        this.logger.info("[getAvailableInvokeTargetList] completed")
         return data
 
     }
@@ -133,20 +142,16 @@ export class JobService {
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async create (params: CreateRequestDto, user: Request["user"]): Promise<void> {
 
-        this.logger.info("[create] started")
-
         await this.checkNameNotExists(params.name)
         await this.checkInvokeTargetNotExists(params.invokeTarget)
-        this.checkHandlerRegistered(params.invokeTarget)
+        this.checkInvokeTargetRegistered(params.invokeTarget)
 
         const job = await this.jobRepository.create({
             ...params,
             createdBy: user?.username
         })
 
-        this.jobScheduler.createCronJob(job)
-
-        this.logger.info("[create] completed")
+        job.isActive && await this.jobQueueService.upsertJobScheduler(job)
 
     }
 
@@ -159,8 +164,6 @@ export class JobService {
      */
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async update (params: UpdateRequestDto, user: Request["user"]): Promise<void> {
-
-        this.logger.info("[update] started")
 
         const existingJob = await this.checkJobExists(params.id)
 
@@ -182,7 +185,7 @@ export class JobService {
         if (isInvokeTargetChanged) {
 
             await this.checkInvokeTargetNotExists(params.invokeTarget)
-            this.checkHandlerRegistered(params.invokeTarget)
+            this.checkInvokeTargetRegistered(params.invokeTarget)
 
         }
 
@@ -193,9 +196,9 @@ export class JobService {
             updatedBy: user?.username
         })
 
-        await this.jobScheduler.updateCronJob(updatedJob)
-
-        this.logger.info("[update] completed")
+        updatedJob.isActive
+            ? await this.jobQueueService.upsertJobScheduler(updatedJob)
+            : await this.jobQueueService.removeJobScheduler(updatedJob.id)
 
     }
 
@@ -209,8 +212,6 @@ export class JobService {
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async updateStatus (params: UpdateStatusRequestDto, user: Request["user"]): Promise<void> {
 
-        this.logger.info("[updateStatus] started")
-
         await this.checkJobExists(params.id)
 
         const updatedJob = await this.jobRepository.updateById(params.id, {
@@ -218,9 +219,9 @@ export class JobService {
             updatedBy: user?.username
         })
 
-        await this.jobScheduler.updateCronJob(updatedJob)
-
-        this.logger.info("[updateStatus] completed")
+        updatedJob.isActive
+            ? await this.jobQueueService.upsertJobScheduler(updatedJob)
+            : await this.jobQueueService.removeJobScheduler(updatedJob.id)
 
     }
 
@@ -233,8 +234,6 @@ export class JobService {
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async delete (params: DeleteRequestDto): Promise<void> {
 
-        this.logger.info("[delete] started")
-
         const job = await this.checkJobExists(params.id)
 
         if (job.isSystem) {
@@ -244,9 +243,7 @@ export class JobService {
         }
 
         await this.jobRepository.deleteById(params.id)
-        await this.jobScheduler.deleteCronJob(params.id)
-
-        this.logger.info("[delete] completed")
+        await this.jobQueueService.removeJobScheduler(params.id)
 
     }
 
@@ -258,8 +255,6 @@ export class JobService {
      */
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async batchDelete (params: BatchDeleteRequestDto): Promise<void> {
-
-        this.logger.info("[batchDelete] started")
 
         const jobs = await this.jobRepository.findMany({
             where: { id: { in: params.ids } }
@@ -278,13 +273,8 @@ export class JobService {
 
         }
 
-        await this.jobRepository.deleteMany({
-            where: { id: { in: params.ids } }
-        })
-
-        await Promise.all(params.ids.map(id => this.jobScheduler.deleteCronJob(id)))
-
-        this.logger.info("[batchDelete] completed")
+        await this.jobRepository.deleteMany({ where: { id: { in: params.ids } } })
+        await Promise.all(params.ids.map(id => this.jobQueueService.removeJobScheduler(id)))
 
     }
 
@@ -296,19 +286,27 @@ export class JobService {
      */
     public async run (params: RunRequestDto): Promise<void> {
 
-        this.logger.info("[run] started")
+        const job = await this.checkJobExists(params.id)
 
-        await this.checkJobExists(params.id)
-
-        if (this.jobScheduler.isCronJobRunning(params.id)) {
+        if (await this.jobQueueService.hasJob(params.id)) {
 
             throw new BusinessLogicException("定时任务正在执行中")
 
         }
 
-        this.jobScheduler.runCronJob(params.id)
+        await this.jobQueueService.addJob(job)
 
-        this.logger.info("[run] completed")
+    }
+
+    /**
+     * 获取定时任务处理函数
+     *
+     * @param {string} invokeTarget 调用目标
+     * @returns {(() => void | Promise<void>) | undefined} 定时任务处理函数
+     */
+    public getHandler (invokeTarget: string): (() => void | Promise<void>) | undefined {
+
+        return this.invokeTargetHandlerMap.get(invokeTarget)
 
     }
 
@@ -386,16 +384,118 @@ export class JobService {
     }
 
     /**
-     * 检查 handler 是否已注册
+     * 检查调用目标是否已注册
      *
-     * @param {string} invokeTarget 调用目标 key
-     * @throws {BusinessLogicException} handler 未注册时抛出异常
+     * @param {string} invokeTarget 调用目标
+     * @throws {BusinessLogicException} 调用目标未注册时抛出异常
      */
-    private checkHandlerRegistered (invokeTarget: string): void {
+    private checkInvokeTargetRegistered (invokeTarget: string): void {
 
-        if (!this.jobScheduler.hasHandler(invokeTarget)) {
+        if (!this.invokeTargetHandlerMap.has(invokeTarget)) {
 
             throw new BusinessLogicException("调用目标未注册")
+
+        }
+
+    }
+
+    /**
+     * 注册定时任务处理函数集合
+     *
+     * @returns {void}
+     */
+    private registerHandlers (): void {
+
+        const providers = this.discoveryService.getProviders()
+
+        for (const provider of providers) {
+
+            const { instance } = provider
+
+            if (!instance || typeof instance !== "object") {
+
+                continue
+
+            }
+
+            const prototype = Object.getPrototypeOf(instance)
+            const methodNames = this.metadataScanner.getAllMethodNames(prototype)
+
+            for (const methodName of methodNames) {
+
+                const invokeTarget = this.reflector.get<string>(JOB_KEY, prototype[methodName])
+                if (!invokeTarget) {
+
+                    continue
+
+                }
+                if (!provider.isDependencyTreeStatic()) {
+
+                    throw new Error(
+                        `@${Job.name} can only be applied to singleton providers, but ${instance.constructor.name} is not a singleton provider`
+                    )
+
+                }
+                if (this.invokeTargetHandlerMap.has(invokeTarget)) {
+
+                    throw new Error(
+                        `@${Job.name}("${invokeTarget}") can only be registered once, but it has been registered multiple times`
+                    )
+
+                }
+                this.invokeTargetHandlerMap.set(invokeTarget, instance[methodName].bind(instance))
+
+            }
+
+        }
+
+    }
+
+    /**
+     * 初始化任务调度器列表
+     *
+     * @returns {Promise<void>}
+     */
+    private async initJobSchedulers (): Promise<void> {
+
+        const jobs = await this.jobRepository.findMany()
+        this.checkJobsInvokeTargetRegistered(jobs)
+        this.checkJobsCronExpressionValid(jobs)
+        await this.jobQueueService.syncJobSchedulers(jobs.filter(job => job.isActive))
+
+    }
+
+    /**
+     * 检查定时任务列表的调用目标是否都已注册
+     *
+     * @param {SysJob[]} jobs 定时任务列表
+     * @throws {Error} 存在未注册的调用目标定时任务时抛出异常
+     */
+    private checkJobsInvokeTargetRegistered (jobs: SysJob[]): void {
+
+        const unregisteredInvokeTargetJobs = jobs.filter(job => !this.invokeTargetHandlerMap.has(job.invokeTarget))
+        if (unregisteredInvokeTargetJobs.length > 0) {
+
+            throw new Error(
+                `Invoke target ${unregisteredInvokeTargetJobs.map(job => job.invokeTarget).join(", ")} is not registered with @${Job.name}`
+            )
+
+        }
+
+    }
+
+    /**
+     * 检查定时任务列表的 Cron 表达式是否都合法
+     *
+     * @param {SysJob[]} jobs 定时任务列表
+     * @throws {Error} 存在 Cron 表达式不合法的定时任务时抛出异常
+     */
+    private checkJobsCronExpressionValid (jobs: SysJob[]): void {
+
+        const invalidCronExpressionJobs = jobs.filter(job => !isCronExpression(job.cronExpression))
+        if (invalidCronExpressionJobs.length > 0) {
+
+            throw new Error(`Cron expression ${invalidCronExpressionJobs.map(job => job.cronExpression).join(", ")} is invalid`)
 
         }
 

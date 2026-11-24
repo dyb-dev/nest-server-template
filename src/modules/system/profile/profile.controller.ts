@@ -2,25 +2,19 @@
  * @FileDesc: 个人主页控制器
  */
 
-import { Controller, Get, Post, Body, Inject } from "@nestjs/common"
-import { InjectPinoLogger } from "nestjs-pino"
+import { Body, Inject } from "@nestjs/common"
 
-import { User } from "@/decorators"
+import { Controller, Get, Post, User } from "@/decorators"
 
 import { UpdatePasswordRequestDto, UpdateAvatarRequestDto, UpdateInfoRequestDto } from "./profile.dto"
 import { ProfileService } from "./profile.service"
 
 import type { SysUser } from "@/prisma/client"
 import type { Request } from "express"
-import type { PinoLogger } from "nestjs-pino"
 
 /** 个人主页控制器 */
-@Controller("profile")
+@Controller()
 export class ProfileController {
-
-    /** 日志记录器 */
-    @InjectPinoLogger(ProfileController.name)
-    private readonly logger: PinoLogger
 
     /** 个人主页服务 */
     @Inject(ProfileService)
@@ -32,12 +26,11 @@ export class ProfileController {
      * @param {Request["user"]} user 当前用户
      * @returns {Promise<Omit<SysUser, "password" | "deletedAt">>} 用户详情
      */
-    @Get("getInfo")
+    @Get()
     public async getInfo (@User() user: Request["user"]): Promise<Omit<SysUser, "password" | "deletedAt">> {
 
-        this.logger.info("[getInfo] started")
         const data = await this.profileService.getInfo(user)
-        this.logger.info("[getInfo] completed")
+
         return data
 
     }
@@ -49,12 +42,10 @@ export class ProfileController {
      * @param {Request["user"]} user 当前用户
      * @returns {Promise<void>}
      */
-    @Post("updateInfo")
+    @Post()
     public async updateInfo (@Body() body: UpdateInfoRequestDto, @User() user: Request["user"]): Promise<void> {
 
-        this.logger.info("[updateInfo] started")
         await this.profileService.updateInfo(body, user)
-        this.logger.info("[updateInfo] completed")
 
     }
 
@@ -65,12 +56,10 @@ export class ProfileController {
      * @param {Request["user"]} user 当前用户
      * @returns {Promise<void>}
      */
-    @Post("updatePassword")
+    @Post()
     public async updatePassword (@Body() body: UpdatePasswordRequestDto, @User() user: Request["user"]): Promise<void> {
 
-        this.logger.info("[updatePassword] started")
         await this.profileService.updatePassword(body, user)
-        this.logger.info("[updatePassword] completed")
 
     }
 
@@ -81,12 +70,10 @@ export class ProfileController {
      * @param {Request["user"]} user 当前用户
      * @returns {Promise<void>}
      */
-    @Post("updateAvatar")
+    @Post()
     public async updateAvatar (@Body() body: UpdateAvatarRequestDto, @User() user: Request["user"]): Promise<void> {
 
-        this.logger.info("[updateAvatar] started")
         await this.profileService.updateAvatar(body, user)
-        this.logger.info("[updateAvatar] completed")
 
     }
 

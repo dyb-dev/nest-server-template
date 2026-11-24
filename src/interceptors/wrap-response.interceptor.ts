@@ -1,5 +1,5 @@
 /*
- * @FileDesc: 响应拦截器
+ * @FileDesc: 包装响应拦截器
  */
 
 import { Injectable, StreamableFile } from "@nestjs/common"
@@ -11,9 +11,9 @@ import type { CallHandler, ExecutionContext, NestInterceptor } from "@nestjs/com
 import type { Request } from "express"
 import type { Observable } from "rxjs"
 
-/** 响应拦截器 */
+/** 包装响应拦截器 */
 @Injectable()
-export class ResponseInterceptor implements NestInterceptor {
+export class WrapResponseInterceptor implements NestInterceptor {
 
     public intercept (context: ExecutionContext, next: CallHandler): Observable<StreamableFile | ResponseDto> {
 
@@ -23,8 +23,7 @@ export class ResponseInterceptor implements NestInterceptor {
         return next.handle().pipe(
             map((data: StreamableFile | unknown) => {
 
-                const { requestId } = request
-                return data instanceof StreamableFile ? data : ResponseDto.success({ data, requestId })
+                return data instanceof StreamableFile ? data : ResponseDto.success({ data, requestId: request.id as string })
 
             })
         )

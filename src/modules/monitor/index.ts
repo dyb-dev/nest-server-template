@@ -2,6 +2,8 @@
  * @FileDesc: 监控模块
  */
 
+/** 导出 缓存监控模块 */
+export * from "./cache"
 /** 导出 健康检查模块 */
 export * from "./health"
 /** 导出 登录日志模块 */

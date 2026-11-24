@@ -27,7 +27,7 @@ export interface CacheOptions {
  * - 仅支持 GET 请求
  *
  * @param {CacheOptions} options 选项
- * @returns {ReturnType<typeof applyDecorators>} 可用于方法和类上的装饰器
+ * @returns {ReturnType<typeof applyDecorators>} 类、方法装饰器
  */
 export const Cache = (options?: CacheOptions): ReturnType<typeof applyDecorators> => {
 

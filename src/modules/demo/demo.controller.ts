@@ -5,17 +5,15 @@
 import { join } from "node:path"
 
 import { HttpService } from "@nestjs/axios"
-import { InjectQueue } from "@nestjs/bullmq"
 import { CACHE_MANAGER } from "@nestjs/cache-manager"
-import { Controller, Post, Inject, Get, Sse, Scope, Body, StreamableFile } from "@nestjs/common"
+import { Inject, Sse, Scope, Body, StreamableFile } from "@nestjs/common"
 import { InjectPinoLogger } from "nestjs-pino"
 import { interval, map } from "rxjs"
 
-import { Public } from "@/decorators"
+import { Controller, Get, Post, Public } from "@/decorators"
 
 import { GetDemoListRequestDto, GetPostsResponseDto } from "./demo.dto"
 import { MODULE_OPTIONS_TOKEN } from "./demo.module-definition"
-import { DEMO_QUEUE } from "./demo.processor"
 import { DemoService } from "./demo.service"
 
 import type { DemoModuleOptions } from "./demo.module-definition"
@@ -28,14 +26,12 @@ import type {
     OnModuleDestroy,
     BeforeApplicationShutdown
 } from "@nestjs/common"
-import type { Queue } from "bullmq"
 import type { PinoLogger } from "nestjs-pino"
 import type { Observable } from "rxjs"
 
 /** Demo 控制器 */
 @Public()
 @Controller({
-    path: "demo",
     scope: Scope.DEFAULT
 })
 export class DemoController
@@ -44,10 +40,6 @@ implements OnModuleInit, OnApplicationBootstrap, OnModuleDestroy, BeforeApplicat
     /** 日志记录器 */
     @InjectPinoLogger(DemoController.name)
     private readonly logger: PinoLogger
-
-    /** demo队列 */
-    @InjectQueue(DEMO_QUEUE)
-    private readonly demoQueue: Queue
 
     /** HTTP 服务 */
     @Inject(HttpService)
@@ -107,10 +99,8 @@ implements OnModuleInit, OnApplicationBootstrap, OnModuleDestroy, BeforeApplicat
      *
      * @returns {Promise<string[]>} 演示列表
      */
-    @Post("getDemoList")
+    @Post()
     public async getDemoList (@Body() body: GetDemoListRequestDto): Promise<string[]> {
-
-        this.logger.info("[getDemoList] started")
 
         /** 缓存键 */
         const cacheKey = join(import.meta.env.VITE_GLOBAL_PREFIX, "demo", "getDemoList")
@@ -124,12 +114,7 @@ implements OnModuleInit, OnApplicationBootstrap, OnModuleDestroy, BeforeApplicat
             // 存入缓存
             this.cacheManager.set(cacheKey, data)
 
-            // 添加到队列后台执行
-            this.demoQueue.add("getDemoList", data)
-
         }
-
-        this.logger.info("[getDemoList] completed")
 
         return data
 
@@ -140,12 +125,11 @@ implements OnModuleInit, OnApplicationBootstrap, OnModuleDestroy, BeforeApplicat
      *
      * @returns {Promise<GetPostsResponseDto>} 获取帖子 响应 DTO
      */
-    @Get("getPosts")
+    @Get()
     public async getPosts (): Promise<GetPostsResponseDto> {
 
-        this.logger.info("[getPosts] started")
         const { data } = await this.httpService.axiosRef.get<GetPostsResponseDto>("http://jsonplaceholder.typicode.com/posts/1")
-        this.logger.info("[getPosts] completed")
+
         return data
 
     }
@@ -159,9 +143,8 @@ implements OnModuleInit, OnApplicationBootstrap, OnModuleDestroy, BeforeApplicat
     @Sse("sse")
     public sse (): Observable<MessageEvent> {
 
-        this.logger.info("[sse] started")
         const observable = interval(5000).pipe<MessageEvent>(map(() => ({ data: "Hello World" })))
-        this.logger.info("[sse] completed")
+
         return observable
 
     }
@@ -171,10 +154,8 @@ implements OnModuleInit, OnApplicationBootstrap, OnModuleDestroy, BeforeApplicat
      *
      * @returns {*}  {StreamableFile} 文件流
      */
-    @Get("download")
+    @Get()
     public download (): StreamableFile {
-
-        this.logger.info("[download] started")
 
         /** 内容 */
         const content = `这是一个示例文件，用于测试文件下载功能 - ${new Date().toISOString()}`
@@ -185,8 +166,6 @@ implements OnModuleInit, OnApplicationBootstrap, OnModuleDestroy, BeforeApplicat
             type: "text/plain; charset=utf-8",
             disposition: 'attachment; filename="demoFile.txt"'
         })
-
-        this.logger.info("[download] completed")
 
         return streamableFile
 

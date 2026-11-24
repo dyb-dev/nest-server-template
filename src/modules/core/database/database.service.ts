@@ -99,21 +99,8 @@ export class DatabaseService extends PrismaClient implements OnModuleInit, OnMod
     /** HOOKS: 模块初始化 */
     public async onModuleInit (): Promise<void> {
 
-        try {
-
-            this.logger.info("Database connecting...")
-
-            await this.$connect()
-
-            this.logger.info("Database connected")
-
-        }
-        catch (error) {
-
-            this.logger.error("Database connection failed")
-            throw error
-
-        }
+        await this.$connect()
+        await this.$queryRaw`SELECT 1`
 
     }
 
@@ -122,11 +109,7 @@ export class DatabaseService extends PrismaClient implements OnModuleInit, OnMod
 
         try {
 
-            this.logger.info("Database disconnecting...")
-
             await this.$disconnect()
-
-            this.logger.info("Database disconnected")
 
         }
         catch (error) {

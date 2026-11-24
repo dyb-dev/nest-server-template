@@ -5,7 +5,6 @@
 import { forwardRef, Inject, Injectable } from "@nestjs/common"
 import { Transactional } from "@nestjs-cls/transactional"
 import { hash, compare } from "bcrypt"
-import { InjectPinoLogger } from "nestjs-pino"
 
 import { PaginationResponseDto } from "@/dtos"
 import { BusinessLogicException } from "@/exceptions"
@@ -36,15 +35,10 @@ import { UserRepository } from "./user.repository"
 import type { SysUser, Prisma, SysDept, UserGender } from "@/prisma/client"
 import type { TransactionalAdapterPrisma } from "@nestjs-cls/transactional-adapter-prisma"
 import type { Request } from "express"
-import type { PinoLogger } from "nestjs-pino"
 
 /** 用户服务 */
 @Injectable()
 export class UserService {
-
-    /** 日志记录器 */
-    @InjectPinoLogger(UserService.name)
-    private readonly logger: PinoLogger
 
     /** 用户仓储 */
     @Inject(UserRepository)
@@ -91,8 +85,6 @@ export class UserService {
      */
     public async getList (params: GetListRequestDto, user: Request["user"]): Promise<Omit<SysUser, "password" | "deletedAt">[]> {
 
-        this.logger.info("[getList] started")
-
         const where = this.buildQueryWhere(params)
 
         let allowedDeptIds = await this.resolveDeptIdsByDataScope(user?.id)
@@ -116,7 +108,6 @@ export class UserService {
             }
         })
 
-        this.logger.info("[getList] completed")
         return data
 
     }
@@ -132,8 +123,6 @@ export class UserService {
         params: GetPageListRequestDto,
         user: Request["user"]
     ): Promise<PaginationResponseDto<Omit<SysUser, "password" | "deletedAt">>> {
-
-        this.logger.info("[getPageList] started")
 
         const { page, pageSize, ...restParams } = params
         const skip = (page - 1) * pageSize
@@ -162,7 +151,6 @@ export class UserService {
             }
         })
 
-        this.logger.info("[getPageList] completed")
         return data
 
     }
@@ -175,9 +163,8 @@ export class UserService {
      */
     public async getDetail (params: GetDetailRequestDto): Promise<Omit<SysUser, "password" | "deletedAt">> {
 
-        this.logger.info("[getDetail] started")
         const data = await this.findById(params.id)
-        this.logger.info("[getDetail] completed")
+
         return data
 
     }
@@ -191,8 +178,6 @@ export class UserService {
      */
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async create (params: CreateRequestDto, user: Request["user"]): Promise<void> {
-
-        this.logger.info("[create] started")
 
         await this.checkUsernameNotExists(params.username)
 
@@ -241,8 +226,6 @@ export class UserService {
         await this.checkAndSetPostsByUserId(createdUser.id, postIds)
         await this.checkAndSetRolesByUserId(createdUser.id, roleIds)
 
-        this.logger.info("[create] completed")
-
     }
 
     /**
@@ -254,8 +237,6 @@ export class UserService {
      */
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async update (params: UpdateRequestDto, user: Request["user"]): Promise<void> {
-
-        this.logger.info("[update] started")
 
         const existingUser = await this.checkUserExists(params.id)
 
@@ -318,8 +299,6 @@ export class UserService {
             updatedBy: user?.username
         })
 
-        this.logger.info("[update] completed")
-
     }
 
     /**
@@ -331,8 +310,6 @@ export class UserService {
      */
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async resetPassword (params: ResetPasswordRequestDto, user: Request["user"]): Promise<void> {
-
-        this.logger.info("[resetPassword] started")
 
         const existingUser = await this.checkUserExists(params.id)
 
@@ -350,8 +327,6 @@ export class UserService {
             updatedBy: user?.username
         })
 
-        this.logger.info("[resetPassword] completed")
-
     }
 
     /**
@@ -363,8 +338,6 @@ export class UserService {
      */
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async updateStatus (params: UpdateStatusRequestDto, user: Request["user"]): Promise<void> {
-
-        this.logger.info("[updateStatus] started")
 
         const existingUser = await this.checkUserExists(params.id)
 
@@ -385,8 +358,6 @@ export class UserService {
             updatedBy: user?.username
         })
 
-        this.logger.info("[updateStatus] completed")
-
     }
 
     /**
@@ -398,8 +369,6 @@ export class UserService {
      */
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async delete (params: DeleteRequestDto, user: Request["user"]): Promise<void> {
-
-        this.logger.info("[delete] started")
 
         const existingUser = await this.checkUserExists(params.id)
 
@@ -424,8 +393,6 @@ export class UserService {
 
         await this.userRepository.softDeleteById(params.id)
 
-        this.logger.info("[delete] completed")
-
     }
 
     /**
@@ -437,8 +404,6 @@ export class UserService {
      */
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async batchDelete (params: BatchDeleteRequestDto, user: Request["user"]): Promise<void> {
-
-        this.logger.info("[batchDelete] started")
 
         const existingUsers = await this.userRepository.findMany({
             where: { id: { in: params.ids } }
@@ -474,8 +439,6 @@ export class UserService {
             where: { id: { in: params.ids } }
         })
 
-        this.logger.info("[batchDelete] completed")
-
     }
 
     /**
@@ -485,13 +448,10 @@ export class UserService {
      */
     public async getActiveList (): Promise<Omit<SysUser, "password" | "deletedAt">[]> {
 
-        this.logger.info("[getActiveList] started")
-
         const data = await this.userRepository.findMany({
             where: { isActive: true }
         })
 
-        this.logger.info("[getActiveList] completed")
         return data
 
     }

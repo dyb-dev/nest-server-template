@@ -2,22 +2,13 @@
  * @FileDesc: 加解密控制器
  */
 
-import { Controller, Get } from "@nestjs/common"
-import { InjectPinoLogger } from "nestjs-pino"
-
-import { Public } from "@/decorators"
+import { Controller, Get, Public } from "@/decorators"
 
 import { GetPublicSecretResponseDto } from "./crypto.dto"
 
-import type { PinoLogger } from "nestjs-pino"
-
 /** 加解密控制器 */
-@Controller("crypto")
+@Controller()
 export class CryptoController {
-
-    /** 日志记录器 */
-    @InjectPinoLogger(CryptoController.name)
-    private readonly logger: PinoLogger
 
     /**
      * 获取 RSA 公钥
@@ -25,14 +16,13 @@ export class CryptoController {
      * @returns {GetPublicSecretResponseDto} RSA 公钥响应 DTO
      */
     @Public()
-    @Get("getPublicSecret")
+    @Get()
     public getPublicSecret (): GetPublicSecretResponseDto {
 
-        this.logger.info("[getPublicSecret] started")
         const data: GetPublicSecretResponseDto = {
             publicSecret: import.meta.env.VITE_RSA_PUBLIC_SECRET
         }
-        this.logger.info("[getPublicSecret] completed")
+
         return data
 
     }

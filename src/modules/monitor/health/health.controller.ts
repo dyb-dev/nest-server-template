@@ -2,23 +2,16 @@
  * @FileDesc: 健康检查控制器
  */
 
-import { Controller, Get, Inject } from "@nestjs/common"
-import { InjectPinoLogger } from "nestjs-pino"
+import { Inject } from "@nestjs/common"
 
-import { Public } from "@/decorators"
+import { Controller, Get, Public } from "@/decorators"
 
 import { CheckResponseDto } from "./health.dto"
 import { HealthService } from "./health.service"
 
-import type { PinoLogger } from "nestjs-pino"
-
 /** 健康检查控制器 */
-@Controller("health")
+@Controller()
 export class HealthController {
-
-    /** 日志记录器 */
-    @InjectPinoLogger(HealthController.name)
-    private readonly logger: PinoLogger
 
     /** 健康检查服务 */
     @Inject(HealthService)
@@ -30,12 +23,11 @@ export class HealthController {
      * @returns {Promise<CheckResponseDto>} 健康检查结果
      */
     @Public()
-    @Get("check")
+    @Get()
     public async check (): Promise<CheckResponseDto> {
 
-        this.logger.info("[check] started")
         const result = await this.healthService.check()
-        this.logger.info("[check] completed")
+
         return result
 
     }

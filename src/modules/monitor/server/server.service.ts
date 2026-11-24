@@ -3,20 +3,13 @@
  */
 
 import { Injectable } from "@nestjs/common"
-import { InjectPinoLogger } from "nestjs-pino"
 import si from "systeminformation"
 
 import { CpuDto, CpuLoadDto, DiskDto, GetInfoResponseDto, MemDto, OsDto, RuntimeDto, RuntimeMemoryDto } from "./server.dto"
 
-import type { PinoLogger } from "nestjs-pino"
-
 /** 服务器监控服务 */
 @Injectable()
 export class ServerService {
-
-    /** 日志记录器 */
-    @InjectPinoLogger(ServerService.name)
-    private readonly logger: PinoLogger
 
     /**
      * 获取服务器信息
@@ -24,8 +17,6 @@ export class ServerService {
      * @returns {Promise<GetInfoResponseDto>} 服务器信息
      */
     public async getInfo (): Promise<GetInfoResponseDto> {
-
-        this.logger.info("[getInfo] started")
 
         const [cpu, cpuLoad, mem, disks, osInfo] = await Promise.all([
             si.cpu(),
@@ -44,7 +35,6 @@ export class ServerService {
             runtime: this.buildRuntime()
         }
 
-        this.logger.info("[getInfo] completed")
         return result
 
     }

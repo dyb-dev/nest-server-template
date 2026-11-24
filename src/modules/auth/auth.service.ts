@@ -7,7 +7,6 @@ import { JwtService } from "@nestjs/jwt"
 import { Transactional } from "@nestjs-cls/transactional"
 import dayjs from "dayjs"
 import { omit } from "es-toolkit"
-import { InjectPinoLogger } from "nestjs-pino"
 
 import { BusinessLogicException, RefreshTokenException } from "@/exceptions"
 
@@ -22,7 +21,6 @@ import type { SysUser } from "@/prisma/client"
 import type { TransactionalAdapterPrisma } from "@nestjs-cls/transactional-adapter-prisma"
 import type { Dayjs } from "dayjs"
 import type { CookieOptions, Request, Response } from "express"
-import type { PinoLogger } from "nestjs-pino"
 
 /** JWT 负载 */
 interface JwtPayload {
@@ -42,10 +40,6 @@ const { PROD, VITE_ACCESS_TOKEN_SECRET, VITE_REFRESH_TOKEN_SECRET } = import.met
 /** 认证服务 */
 @Injectable()
 export class AuthService {
-
-    /** 日志记录器 */
-    @InjectPinoLogger(AuthService.name)
-    private readonly logger: PinoLogger
 
     /** JWT 服务 */
     @Inject(JwtService)
@@ -102,8 +96,6 @@ export class AuthService {
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async register (params: RegisterRequestDto): Promise<void> {
 
-        this.logger.info("[register] started")
-
         const config = await this.configService.findByKey("sys.account.register")
         if (config?.value !== "true") {
 
@@ -117,8 +109,6 @@ export class AuthService {
             username: params.username,
             password: params.password
         })
-
-        this.logger.info("[register] completed")
 
     }
 
@@ -140,11 +130,9 @@ export class AuthService {
         // 审计字段
         let userId: number | null = null
         let username: string | null = null
-        const { clientIp: ip, location, browser, os } = request
+        const { ip, location, browser, os } = request
 
         try {
-
-            this.logger.info("[login] started")
 
             // 验证验证码
             await this.captchaService.validate(params.captchaKey, params.captchaCode)
@@ -223,8 +211,6 @@ export class AuthService {
             // 设置 刷新令牌 Cookie
             this.setRefreshTokenCookie(response, refreshToken)
 
-            this.logger.info("[login] completed")
-
             return omit(user, ["password"])
 
         }
@@ -259,8 +245,6 @@ export class AuthService {
      */
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async refreshTokens (request: Request, response: Response, refreshToken?: string): Promise<void> {
-
-        this.logger.info("[refreshTokens] started")
 
         // 验证刷新令牌是否存在
         if (!refreshToken) {
@@ -331,8 +315,6 @@ export class AuthService {
         // 设置新的刷新令牌 Cookie
         this.setRefreshTokenCookie(response, newRefreshToken)
 
-        this.logger.info("[refreshTokens] completed")
-
     }
 
     /**
@@ -344,8 +326,6 @@ export class AuthService {
      */
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async logout (response: Response, refreshToken?: string): Promise<void> {
-
-        this.logger.info("[logout] started")
 
         // 删除当前登录会话记录
         if (refreshToken) {
@@ -360,8 +340,6 @@ export class AuthService {
         response.clearCookie(this.ACCESS_TOKEN_COOKIE_NAME, this.COOKIE_OPTIONS)
         // 清除 刷新令牌 Cookie
         response.clearCookie(this.REFRESH_TOKEN_COOKIE_NAME, this.COOKIE_OPTIONS)
-
-        this.logger.info("[logout] completed")
 
     }
 

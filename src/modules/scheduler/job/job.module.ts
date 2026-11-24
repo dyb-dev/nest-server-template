@@ -2,21 +2,20 @@
  * @FileDesc: 定时任务模块
  */
 
-import { Module } from "@nestjs/common"
+import { forwardRef, Module } from "@nestjs/common"
 import { DiscoveryModule } from "@nestjs/core"
 
-import { JobLogModule } from "../job-log"
+import { JobQueueModule } from "../../message-queue"
 
 import { JobController } from "./job.controller"
 import { JobRepository } from "./job.repository"
-import { JobScheduler } from "./job.scheduler"
 import { JobService } from "./job.service"
 
 /** 定时任务模块 */
 @Module({
-    imports: [DiscoveryModule, JobLogModule],
+    imports: [DiscoveryModule, forwardRef(() => JobQueueModule)],
     controllers: [JobController],
-    providers: [JobRepository, JobScheduler, JobService],
+    providers: [JobRepository, JobService],
     exports: [JobService]
 })
 export class JobModule {}

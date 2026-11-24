@@ -16,7 +16,7 @@ export class ReplayService {
     private readonly cacheManager: Cache
 
     /** 时间窗口（毫秒） */
-    private readonly WINDOW_MS = 60 * 1000
+    private readonly WINDOW_MS: number = 60 * 1000
 
     /**
      * 验证时间戳是否在有效窗口内

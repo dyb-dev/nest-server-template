@@ -3,7 +3,6 @@
  */
 
 import { HttpModule } from "@nestjs/axios"
-import { BullModule } from "@nestjs/bullmq"
 import { seconds, ThrottlerModule } from "@nestjs/throttler"
 import { ClsPluginTransactional } from "@nestjs-cls/transactional"
 import { TransactionalAdapterPrisma } from "@nestjs-cls/transactional-adapter-prisma"
@@ -12,11 +11,12 @@ import { ClsModule } from "nestjs-cls"
 import { CacheModule } from "./cache"
 import { DatabaseModule, DatabaseService } from "./database"
 import { LoggerModule } from "./logger"
+import { MessageQueueModule } from "./message-queue"
+import { ProcessErrorModule } from "./process-error"
+import { StorageModule } from "./storage"
 
 import type { DynamicModule } from "@nestjs/common"
-import type { SQLFlavor } from "@nestjs-cls/transactional-adapter-prisma/dist/src/lib/savepoint-syntax"
-
-const { VITE_DATABASE_URL, VITE_CACHE_URL } = import.meta.env
+import type { SQLFlavor } from "node_modules/@nestjs-cls/transactional-adapter-prisma/dist/cjs/lib/savepoint-syntax"
 
 /**
  * 核心模块
@@ -30,6 +30,7 @@ export class CoreModule {
             module: CoreModule,
             imports: [
                 LoggerModule.forRoot(),
+                ProcessErrorModule.forRoot(),
 
                 HttpModule.register({
                     // 全局模块
@@ -59,29 +60,16 @@ export class CoreModule {
                                 // 自定义 PrismaClient 注入令牌
                                 prismaInjectionToken: DatabaseService,
                                 // 数据库
-                                sqlFlavor: VITE_DATABASE_URL.split("://")[0] as SQLFlavor
+                                sqlFlavor: import.meta.env.VITE_DATABASE_URL.split("://")[0] as SQLFlavor
                             })
                         })
                     ]
                 }),
 
                 CacheModule.forRoot(),
-                BullModule.forRoot({
-                    // 连接选项
-                    connection: {
-                        // 连接 URL
-                        url: VITE_CACHE_URL
-                    },
-                    // 队列 key 前缀
-                    prefix: "queue",
-                    // 默认任务选项
-                    defaultJobOptions: {
-                        // 失败重试 3 次
-                        attempts: 3,
-                        // 完成后立即删除
-                        removeOnComplete: true
-                    }
-                })
+                MessageQueueModule.forRoot(),
+
+                StorageModule.forRoot()
             ]
         }
 

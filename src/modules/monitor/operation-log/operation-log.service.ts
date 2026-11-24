@@ -5,9 +5,8 @@
 import { Inject, Injectable } from "@nestjs/common"
 import { Propagation, Transactional } from "@nestjs-cls/transactional"
 import dayjs from "dayjs"
-import { InjectPinoLogger } from "nestjs-pino"
 
-import { Job } from "@/decorators"
+import { CatchError, Job } from "@/decorators"
 import { PaginationResponseDto } from "@/dtos"
 import { BusinessLogicException } from "@/exceptions"
 
@@ -18,15 +17,10 @@ import { OperationLogRepository } from "./operation-log.repository"
 
 import type { SysOperationLog, Prisma } from "@/prisma/client"
 import type { TransactionalAdapterPrisma } from "@nestjs-cls/transactional-adapter-prisma"
-import type { PinoLogger } from "nestjs-pino"
 
 /** 操作日志服务 */
 @Injectable()
 export class OperationLogService {
-
-    /** 日志记录器 */
-    @InjectPinoLogger(OperationLogService.name)
-    private readonly logger: PinoLogger
 
     /** 操作日志仓储 */
     @Inject(OperationLogRepository)
@@ -40,12 +34,9 @@ export class OperationLogService {
      */
     public async getList (params: GetListRequestDto): Promise<SysOperationLog[]> {
 
-        this.logger.info("[getList] started")
-
         const where = this.buildQueryWhere(params)
         const data = await this.operationLogRepository.findMany({ where })
 
-        this.logger.info("[getList] completed")
         return data
 
     }
@@ -58,8 +49,6 @@ export class OperationLogService {
      */
     public async getPageList (params: GetPageListRequestDto): Promise<PaginationResponseDto<SysOperationLog>> {
 
-        this.logger.info("[getPageList] started")
-
         const { page, pageSize, ...restParams } = params
 
         const where = this.buildQueryWhere(restParams)
@@ -68,7 +57,6 @@ export class OperationLogService {
 
         const data = await this.operationLogRepository.findManyByPage(skip, take, { where })
 
-        this.logger.info("[getPageList] completed")
         return data
 
     }
@@ -81,8 +69,6 @@ export class OperationLogService {
      */
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async batchDelete (params: BatchDeleteRequestDto): Promise<void> {
-
-        this.logger.info("[batchDelete] started")
 
         const count = await this.operationLogRepository.count({
             where: { id: { in: params.ids } }
@@ -98,8 +84,6 @@ export class OperationLogService {
             where: { id: { in: params.ids } }
         })
 
-        this.logger.info("[batchDelete] completed")
-
     }
 
     /**
@@ -110,9 +94,7 @@ export class OperationLogService {
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async deleteAll (): Promise<void> {
 
-        this.logger.info("[deleteAll] started")
         await this.operationLogRepository.deleteMany()
-        this.logger.info("[deleteAll] completed")
 
     }
 
@@ -122,6 +104,7 @@ export class OperationLogService {
      * @param {Prisma.SysOperationLogCreateArgs["data"]} params 创建参数
      * @returns {Promise<void>}
      */
+    @CatchError()
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>(Propagation.RequiresNew)
     public async create (params: Prisma.SysOperationLogCreateArgs["data"]): Promise<void> {
 

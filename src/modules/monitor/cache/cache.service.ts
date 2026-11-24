@@ -4,7 +4,6 @@
 
 import { CACHE_MANAGER } from "@nestjs/cache-manager"
 import { Inject, Injectable } from "@nestjs/common"
-import { InjectPinoLogger } from "nestjs-pino"
 
 import {
     DeleteByKeyRequestDto,
@@ -15,15 +14,10 @@ import {
 } from "./cache.dto"
 
 import type { Cache } from "@nestjs/cache-manager"
-import type { PinoLogger } from "nestjs-pino"
 
 /** 缓存监控服务 */
 @Injectable()
 export class CacheService {
-
-    /** 日志记录器 */
-    @InjectPinoLogger(CacheService.name)
-    private readonly logger: PinoLogger
 
     /** 缓存管理器 */
     @Inject(CACHE_MANAGER)
@@ -42,12 +36,9 @@ export class CacheService {
      */
     public async getInfo (): Promise<GetInfoResponseDto> {
 
-        this.logger.info("[getInfo] started")
-
         const raw = await this.redisClient.info()
         const result = this.parseInfo(raw)
 
-        this.logger.info("[getInfo] completed")
         return result
 
     }
@@ -59,12 +50,9 @@ export class CacheService {
      */
     public async getNameList (): Promise<string[]> {
 
-        this.logger.info("[getNameList] started")
-
         const keys = await this.scanKeys()
         const nameList = Array.from(new Set(keys.map(key => key.split(":")[0])))
 
-        this.logger.info("[getNameList] completed")
         return nameList
 
     }
@@ -77,9 +65,8 @@ export class CacheService {
      */
     public async getKeyList (params: GetKeyListRequestDto): Promise<string[]> {
 
-        this.logger.info("[getKeyList] started")
         const keyList = await this.scanKeys(`${params.name}:*`)
-        this.logger.info("[getKeyList] completed")
+
         return keyList
 
     }
@@ -92,9 +79,8 @@ export class CacheService {
      */
     public async getValue (params: GetValueRequestDto): Promise<unknown> {
 
-        this.logger.info("[getValue] started")
         const value = await this.cacheManager.get(params.key)
-        this.logger.info("[getValue] completed")
+
         return value
 
     }
@@ -107,8 +93,6 @@ export class CacheService {
      */
     public async deleteByName (params: DeleteByNameRequestDto): Promise<void> {
 
-        this.logger.info("[deleteByName] started")
-
         const keys = await this.scanKeys(`${params.name}:*`)
 
         if (keys.length > 0) {
@@ -116,8 +100,6 @@ export class CacheService {
             await this.redisClient.del(keys)
 
         }
-
-        this.logger.info("[deleteByName] completed")
 
     }
 
@@ -129,9 +111,7 @@ export class CacheService {
      */
     public async deleteByKey (params: DeleteByKeyRequestDto): Promise<void> {
 
-        this.logger.info("[deleteByKey] started")
         await this.cacheManager.del(params.key)
-        this.logger.info("[deleteByKey] completed")
 
     }
 
@@ -142,9 +122,7 @@ export class CacheService {
      */
     public async deleteAll (): Promise<void> {
 
-        this.logger.info("[deleteAll] started")
         await this.cacheManager.clear()
-        this.logger.info("[deleteAll] completed")
 
     }
 

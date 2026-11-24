@@ -10,6 +10,7 @@ import { CacheService } from "./cache.service"
 /** 缓存监控模块 */
 @Module({
     controllers: [CacheController],
-    providers: [CacheService]
+    providers: [CacheService],
+    exports: [CacheService]
 })
 export class CacheModule {}

@@ -1,5 +1,5 @@
 /*
- * @FileDesc: 日志拦截器
+ * @FileDesc: 请求日志拦截器
  */
 
 import { Inject, Injectable, StreamableFile } from "@nestjs/common"
@@ -9,18 +9,19 @@ import { tap } from "rxjs"
 
 import { ResponseDto } from "@/dtos"
 import { OperationLogService } from "@/modules"
+import { getBaseUrl } from "@/utils"
 
 import type { NestInterceptor, ExecutionContext, CallHandler } from "@nestjs/common"
 import type { Request } from "express"
 import type { PinoLogger } from "nestjs-pino"
 import type { Observable } from "rxjs"
 
-/** 日志拦截器 */
+/** 请求日志拦截器 */
 @Injectable()
-export class LoggerInterceptor implements NestInterceptor {
+export class RequestLogInterceptor implements NestInterceptor {
 
     /** 日志记录器 */
-    @InjectPinoLogger(LoggerInterceptor.name)
+    @InjectPinoLogger(RequestLogInterceptor.name)
     private readonly logger: PinoLogger
 
     /** 操作日志服务 */
@@ -36,16 +37,17 @@ export class LoggerInterceptor implements NestInterceptor {
             tap((data: StreamableFile | ResponseDto) => {
 
                 const {
-                    requestId,
+                    id,
                     startTime,
                     user,
                     method,
-                    requestPath: path,
-                    requestParams: params,
-                    clientIp: ip,
+                    path,
+                    ip,
                     location,
                     browser,
-                    os
+                    os,
+                    headers: { referer },
+                    maskedParams: params
                 } = request
 
                 const result = data instanceof StreamableFile ? {} : data
@@ -53,7 +55,7 @@ export class LoggerInterceptor implements NestInterceptor {
                 const duration = Date.now() - startTime
 
                 this.operationLogService.create({
-                    requestId,
+                    requestId: id as string,
                     userId: user?.id,
                     username: user?.username,
                     method,
@@ -71,9 +73,22 @@ export class LoggerInterceptor implements NestInterceptor {
 
                 this.logger.info(
                     {
-                        requestId,
-                        ...omit(result, ["data", "datetime", "requestId"]),
-                        duration: `${duration}ms`
+                        request: {
+                            id,
+                            userId: user?.id ?? null,
+                            method,
+                            path,
+                            params,
+                            ip,
+                            location,
+                            browser,
+                            os,
+                            referer: referer ? getBaseUrl(referer) : null
+                        },
+                        response: {
+                            ...omit(result, ["data", "requestId"])
+                        },
+                        duration
                     },
                     "Request completed"
                 )

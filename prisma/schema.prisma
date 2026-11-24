@@ -120,7 +120,7 @@ model SysJob {
   /// 名称
   name           String   @unique @db.VarChar(100)
   /// 调用目标字符串
-  invokeTarget   String   @unique @db.VarChar(100)
+  invokeTarget   String   @unique @map("invoke_target") @db.VarChar(100)
   /// Cron表达式
   cronExpression String   @map("cron_expression") @db.VarChar(100)
   /// 是否系统任务
@@ -154,7 +154,7 @@ model SysJobLog {
   /// 任务名称
   name          String   @db.VarChar(100)
   /// 调用目标字符串
-  invokeTarget  String   @db.VarChar(100)
+  invokeTarget  String   @map("invoke_target") @db.VarChar(100)
   /// 是否系统任务
   isSystem      Boolean  @default(false) @map("is_system")
   /// 是否执行成功

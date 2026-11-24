@@ -12,6 +12,6 @@ export const CRYPTO_KEY = Symbol("Crypto")
 /**
  * 加解密装饰器
  *
- * @returns {CustomDecorator<typeof CRYPTO_KEY>} 可用于方法和类上的装饰器
+ * @returns {CustomDecorator<typeof CRYPTO_KEY>} 类、方法装饰器
  */
 export const Crypto = (): CustomDecorator<typeof CRYPTO_KEY> => SetMetadata(CRYPTO_KEY, true)

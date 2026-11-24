@@ -2,25 +2,19 @@
  * @FileDesc: 登录会话控制器
  */
 
-import { Controller, Get, Post, Body, Query, Inject } from "@nestjs/common"
-import { InjectPinoLogger } from "nestjs-pino"
+import { Body, Query, Inject } from "@nestjs/common"
 
-import { Permission } from "@/decorators"
+import { Controller, Get, Post, Permission } from "@/decorators"
 import { PaginationResponseDto } from "@/dtos"
 
 import { DeleteRequestDto, GetListRequestDto, GetPageListRequestDto } from "./login-session.dto"
 import { LoginSessionService } from "./login-session.service"
 
 import type { SysLoginSession } from "@/prisma/client"
-import type { PinoLogger } from "nestjs-pino"
 
 /** 登录会话控制器 */
-@Controller("login-session")
+@Controller()
 export class LoginSessionController {
-
-    /** 日志记录器 */
-    @InjectPinoLogger(LoginSessionController.name)
-    private readonly logger: PinoLogger
 
     /** 登录会话服务 */
     @Inject(LoginSessionService)
@@ -33,12 +27,11 @@ export class LoginSessionController {
      * @returns {Promise<SysLoginSession[]>} 会话列表
      */
     @Permission("system:loginSession:read")
-    @Get("getList")
+    @Get()
     public async getList (@Query() query: GetListRequestDto): Promise<SysLoginSession[]> {
 
-        this.logger.info("[getList] started")
         const data = await this.loginSessionService.getList(query)
-        this.logger.info("[getList] completed")
+
         return data
 
     }
@@ -50,12 +43,11 @@ export class LoginSessionController {
      * @returns {Promise<PaginationResponseDto<SysLoginSession>>} 会话列表和总数
      */
     @Permission("system:loginSession:read")
-    @Get("getPageList")
+    @Get()
     public async getPageList (@Query() query: GetPageListRequestDto): Promise<PaginationResponseDto<SysLoginSession>> {
 
-        this.logger.info("[getPageList] started")
         const data = await this.loginSessionService.getPageList(query)
-        this.logger.info("[getPageList] completed")
+
         return data
 
     }
@@ -67,12 +59,10 @@ export class LoginSessionController {
      * @returns {Promise<void>}
      */
     @Permission("system:loginSession:delete")
-    @Post("delete")
+    @Post()
     public async delete (@Body() body: DeleteRequestDto): Promise<void> {
 
-        this.logger.info("[delete] started")
         await this.loginSessionService.delete(body)
-        this.logger.info("[delete] completed")
 
     }
 

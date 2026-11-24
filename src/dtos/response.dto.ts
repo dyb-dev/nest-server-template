@@ -2,14 +2,11 @@
  * @FileDesc: 响应 DTO
  */
 
-import dayjs from "dayjs"
-
 import { RESPONSE_CODE_TO_MESSAGE } from "@/constants"
 
 import { EResponseCode } from "@/types"
 
 import type { HttpStatus } from "@nestjs/common"
-import type { Request } from "express"
 
 /** 响应 DTO */
 export class ResponseDto {
@@ -22,16 +19,8 @@ export class ResponseDto {
     message: string
     /** 数据 */
     data: unknown
-    /**
-     * 日期时间
-     * - 格式: YYYY-MM-DD HH:mm:ss
-     */
-    datetime: string
-    /**
-     * 请求 id
-     * - 类型: UUID
-     */
-    requestId: Request["requestId"]
+    /** 请求 ID */
+    requestId: string
 
     /**
      * 创建成功响应
@@ -46,8 +35,7 @@ export class ResponseDto {
             success: true,
             code: EResponseCode.Success,
             message: RESPONSE_CODE_TO_MESSAGE[EResponseCode.Success],
-            data: params.data ?? null,
-            datetime: this.getDatetime()
+            data: params.data ?? null
         }
 
     }
@@ -63,20 +51,8 @@ export class ResponseDto {
         return {
             ...params,
             success: false,
-            data: null,
-            datetime: this.getDatetime()
+            data: null
         }
-
-    }
-
-    /**
-     * 获取当前日期时间字符串
-     *
-     * @returns {string} 格式: YYYY-MM-DD HH:mm:ss
-     */
-    private static getDatetime (): string {
-
-        return dayjs().format("YYYY-MM-DD HH:mm:ss")
 
     }
 

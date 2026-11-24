@@ -2,25 +2,19 @@
  * @FileDesc: 登录日志控制器
  */
 
-import { Controller, Get, Post, Body, Query, Inject } from "@nestjs/common"
-import { InjectPinoLogger } from "nestjs-pino"
+import { Body, Query, Inject } from "@nestjs/common"
 
-import { Permission } from "@/decorators"
+import { Controller, Get, Post, Permission } from "@/decorators"
 import { PaginationResponseDto } from "@/dtos"
 
 import { BatchDeleteRequestDto, GetListRequestDto, GetPageListRequestDto } from "./login-log.dto"
 import { LoginLogService } from "./login-log.service"
 
 import type { SysLoginLog } from "@/prisma/client"
-import type { PinoLogger } from "nestjs-pino"
 
 /** 登录日志控制器 */
-@Controller("login-log")
+@Controller()
 export class LoginLogController {
-
-    /** 日志记录器 */
-    @InjectPinoLogger(LoginLogController.name)
-    private readonly logger: PinoLogger
 
     /** 登录日志服务 */
     @Inject(LoginLogService)
@@ -33,12 +27,11 @@ export class LoginLogController {
      * @returns {Promise<SysLoginLog[]>} 日志列表
      */
     @Permission("system:loginLog:read")
-    @Get("getList")
+    @Get()
     public async getList (@Query() query: GetListRequestDto): Promise<SysLoginLog[]> {
 
-        this.logger.info("[getList] started")
         const data = await this.loginLogService.getList(query)
-        this.logger.info("[getList] completed")
+
         return data
 
     }
@@ -50,12 +43,11 @@ export class LoginLogController {
      * @returns {Promise<PaginationResponseDto<SysLoginLog>>} 日志列表和总数
      */
     @Permission("system:loginLog:read")
-    @Get("getPageList")
+    @Get()
     public async getPageList (@Query() query: GetPageListRequestDto): Promise<PaginationResponseDto<SysLoginLog>> {
 
-        this.logger.info("[getPageList] started")
         const data = await this.loginLogService.getPageList(query)
-        this.logger.info("[getPageList] completed")
+
         return data
 
     }
@@ -67,12 +59,10 @@ export class LoginLogController {
      * @returns {Promise<void>}
      */
     @Permission("system:loginLog:delete")
-    @Post("batchDelete")
+    @Post()
     public async batchDelete (@Body() body: BatchDeleteRequestDto): Promise<void> {
 
-        this.logger.info("[batchDelete] started")
         await this.loginLogService.batchDelete(body)
-        this.logger.info("[batchDelete] completed")
 
     }
 
@@ -82,12 +72,10 @@ export class LoginLogController {
      * @returns {Promise<void>}
      */
     @Permission("system:loginLog:delete")
-    @Post("deleteAll")
+    @Post()
     public async deleteAll (): Promise<void> {
 
-        this.logger.info("[deleteAll] started")
         await this.loginLogService.deleteAll()
-        this.logger.info("[deleteAll] completed")
 
     }
 

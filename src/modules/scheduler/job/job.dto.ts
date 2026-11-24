@@ -6,10 +6,8 @@ import { IntersectionType, PickType } from "@nestjs/mapped-types"
 import { Type } from "class-transformer"
 import { IsString, IsNotEmpty, IsOptional, IsBoolean, IsInt, MaxLength, IsArray, ArrayMinSize } from "class-validator"
 
-import { ToBoolean } from "@/decorators"
+import { IsCronExpression, ToBoolean } from "@/decorators"
 import { PaginationRequestDto } from "@/dtos"
-
-import { IsCronExpression } from "./job.decorator"
 
 /** 获取定时任务列表 请求 DTO */
 export class GetListRequestDto {
@@ -87,6 +85,7 @@ export class UpdateStatusRequestDto extends PickType(UpdateRequestDto, ["id"]) {
 
     /** 是否激活 */
     @IsBoolean({ message: "是否激活必须是布尔值" })
+    @ToBoolean()
     isActive: boolean
 
 }

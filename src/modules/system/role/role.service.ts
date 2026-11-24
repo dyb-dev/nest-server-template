@@ -4,7 +4,6 @@
 
 import { forwardRef, Inject, Injectable } from "@nestjs/common"
 import { Transactional } from "@nestjs-cls/transactional"
-import { InjectPinoLogger } from "nestjs-pino"
 
 import { PaginationResponseDto } from "@/dtos"
 import { BusinessLogicException } from "@/exceptions"
@@ -38,15 +37,10 @@ import { RoleRepository } from "./role.repository"
 import type { SysRole, SysUser, Prisma, SysRoleDataScope } from "@/prisma/client"
 import type { TransactionalAdapterPrisma } from "@nestjs-cls/transactional-adapter-prisma"
 import type { Request } from "express"
-import type { PinoLogger } from "nestjs-pino"
 
 /** 角色服务 */
 @Injectable()
 export class RoleService {
-
-    /** 日志记录器 */
-    @InjectPinoLogger(RoleService.name)
-    private readonly logger: PinoLogger
 
     /** 角色仓储 */
     @Inject(RoleRepository)
@@ -84,12 +78,9 @@ export class RoleService {
      */
     public async getList (params: GetListRequestDto): Promise<Omit<SysRole, "deletedAt">[]> {
 
-        this.logger.info("[getList] started")
-
         const where = this.buildQueryWhere(params)
         const data = await this.roleRepository.findMany({ where })
 
-        this.logger.info("[getList] completed")
         return data
 
     }
@@ -102,8 +93,6 @@ export class RoleService {
      */
     public async getPageList (params: GetPageListRequestDto): Promise<PaginationResponseDto<Omit<SysRole, "deletedAt">>> {
 
-        this.logger.info("[getPageList] started")
-
         const { page, pageSize, ...restParams } = params
 
         const where = this.buildQueryWhere(restParams)
@@ -112,7 +101,6 @@ export class RoleService {
 
         const data = await this.roleRepository.findManyByPage(skip, take, { where })
 
-        this.logger.info("[getPageList] completed")
         return data
 
     }
@@ -125,11 +113,8 @@ export class RoleService {
      */
     public async getDetail (params: GetDetailRequestDto): Promise<Omit<SysRole, "deletedAt">> {
 
-        this.logger.info("[getDetail] started")
-
         const data = await this.checkRoleExists(params.id)
 
-        this.logger.info("[getDetail] completed")
         return data
 
     }
@@ -143,8 +128,6 @@ export class RoleService {
      */
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async create (params: CreateRequestDto, user: Request["user"]): Promise<void> {
-
-        this.logger.info("[create] started")
 
         await this.checkNameNotExists(params.name)
         await this.checkCodeNotExists(params.code)
@@ -160,8 +143,6 @@ export class RoleService {
 
         await this.checkAndSetMenusByRoleId(createdRole.id, menuIds)
 
-        this.logger.info("[create] completed")
-
     }
 
     /**
@@ -173,8 +154,6 @@ export class RoleService {
      */
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async update (params: UpdateRequestDto, user: Request["user"]): Promise<void> {
-
-        this.logger.info("[update] started")
 
         const existingRole = await this.checkRoleExists(params.id)
 
@@ -199,8 +178,6 @@ export class RoleService {
             updatedBy: user?.username
         })
 
-        this.logger.info("[update] completed")
-
     }
 
     /**
@@ -213,16 +190,12 @@ export class RoleService {
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async updateStatus (params: UpdateStatusRequestDto, user: Request["user"]): Promise<void> {
 
-        this.logger.info("[updateStatus] started")
-
         await this.checkRoleExists(params.id)
 
         await this.roleRepository.updateById(params.id, {
             isActive: params.isActive,
             updatedBy: user?.username
         })
-
-        this.logger.info("[updateStatus] completed")
 
     }
 
@@ -236,8 +209,6 @@ export class RoleService {
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async updateDataScope (params: UpdateDataScopeRequestDto, user: Request["user"]): Promise<void> {
 
-        this.logger.info("[updateDataScope] started")
-
         await this.checkRoleExists(params.id)
 
         const { id, deptIds, ...updateData } = params
@@ -249,8 +220,6 @@ export class RoleService {
             updatedBy: user?.username
         })
 
-        this.logger.info("[updateDataScope] completed")
-
     }
 
     /**
@@ -261,8 +230,6 @@ export class RoleService {
      */
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async delete (params: DeleteRequestDto): Promise<void> {
-
-        this.logger.info("[delete] started")
 
         await this.checkRoleExists(params.id)
 
@@ -286,8 +253,6 @@ export class RoleService {
 
         await this.roleRepository.softDeleteById(params.id)
 
-        this.logger.info("[delete] completed")
-
     }
 
     /**
@@ -298,8 +263,6 @@ export class RoleService {
      */
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async batchDelete (params: BatchDeleteRequestDto): Promise<void> {
-
-        this.logger.info("[batchDelete] started")
 
         const roles = await this.roleRepository.findMany({
             where: { id: { in: params.ids } }
@@ -333,8 +296,6 @@ export class RoleService {
             where: { id: { in: params.ids } }
         })
 
-        this.logger.info("[batchDelete] completed")
-
     }
 
     /**
@@ -349,13 +310,10 @@ export class RoleService {
         user: Request["user"]
     ): Promise<PaginationResponseDto<Omit<SysUser, "password" | "deletedAt">>> {
 
-        this.logger.info("[getBoundUserPageList] started")
-
         await this.checkRoleExists(params.roleId)
 
         const data = await this.userService.findBoundUserPageListByRoleId(params, user)
 
-        this.logger.info("[getBoundUserPageList] completed")
         return data
 
     }
@@ -372,13 +330,10 @@ export class RoleService {
         user: Request["user"]
     ): Promise<PaginationResponseDto<Omit<SysUser, "password" | "deletedAt">>> {
 
-        this.logger.info("[getUnboundUserPageList] started")
-
         await this.checkRoleExists(params.roleId)
 
         const data = await this.userService.findUnboundUserPageListByRoleId(params, user)
 
-        this.logger.info("[getUnboundUserPageList] completed")
         return data
 
     }
@@ -391,8 +346,6 @@ export class RoleService {
      */
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async batchBindUser (params: BatchBindUserRequestDto): Promise<void> {
-
-        this.logger.info("[batchBindUser] started")
 
         await this.checkRoleExists(params.roleId)
 
@@ -419,8 +372,6 @@ export class RoleService {
 
         await this.userRoleService.createUsersByRoleId(params.roleId, params.userIds)
 
-        this.logger.info("[batchBindUser] completed")
-
     }
 
     /**
@@ -431,8 +382,6 @@ export class RoleService {
      */
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async unbindUser (params: UnbindUserRequestDto): Promise<void> {
-
-        this.logger.info("[unbindUser] started")
 
         await this.checkRoleExists(params.roleId)
 
@@ -452,8 +401,6 @@ export class RoleService {
 
         await this.userRoleService.deleteUsersByRoleId(params.roleId, [params.userId])
 
-        this.logger.info("[unbindUser] completed")
-
     }
 
     /**
@@ -464,8 +411,6 @@ export class RoleService {
      */
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async batchUnbindUser (params: BatchUnbindUserRequestDto): Promise<void> {
-
-        this.logger.info("[batchUnbindUser] started")
 
         await this.checkRoleExists(params.roleId)
 
@@ -484,8 +429,6 @@ export class RoleService {
         }
 
         await this.userRoleService.deleteUsersByRoleId(params.roleId, params.userIds)
-
-        this.logger.info("[batchUnbindUser] completed")
 
     }
 

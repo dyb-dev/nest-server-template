@@ -2,10 +2,9 @@
  * @FileDesc: 部门控制器
  */
 
-import { Controller, Get, Post, Body, Query, Inject } from "@nestjs/common"
-import { InjectPinoLogger } from "nestjs-pino"
+import { Body, Query, Inject } from "@nestjs/common"
 
-import { Permission, User } from "@/decorators"
+import { Controller, Get, Post, Permission, User } from "@/decorators"
 
 import {
     GetListRequestDto,
@@ -19,15 +18,10 @@ import { DeptService } from "./dept.service"
 
 import type { SysDept } from "@/prisma/client"
 import type { Request } from "express"
-import type { PinoLogger } from "nestjs-pino"
 
 /** 部门控制器 */
-@Controller("dept")
+@Controller()
 export class DeptController {
-
-    /** 日志记录器 */
-    @InjectPinoLogger(DeptController.name)
-    private readonly logger: PinoLogger
 
     /** 部门服务 */
     @Inject(DeptService)
@@ -40,12 +34,11 @@ export class DeptController {
      * @returns {Promise<Omit<SysDept, "deletedAt">[]>} 部门列表
      */
     @Permission("system:dept:read")
-    @Get("getList")
+    @Get()
     public async getList (@Query() query: GetListRequestDto): Promise<Omit<SysDept, "deletedAt">[]> {
 
-        this.logger.info("[getList] started")
         const data = await this.deptService.getList(query)
-        this.logger.info("[getList] completed")
+
         return data
 
     }
@@ -57,14 +50,13 @@ export class DeptController {
      * @returns {Promise<(Omit<SysDept, "deletedAt"> & { children: Omit<SysDept, "deletedAt">[] })[]>} 部门树
      */
     @Permission("system:dept:read")
-    @Get("getTree")
+    @Get()
     public async getTree (
         @Query() query: GetTreeRequestDto
     ): Promise<(Omit<SysDept, "deletedAt"> & { children: Omit<SysDept, "deletedAt">[] })[]> {
 
-        this.logger.info("[getTree] started")
         const data = await this.deptService.getTree(query)
-        this.logger.info("[getTree] completed")
+
         return data
 
     }
@@ -76,12 +68,11 @@ export class DeptController {
      * @returns {Promise<Omit<SysDept, "deletedAt">>} 部门详情
      */
     @Permission("system:dept:read")
-    @Get("getDetail")
+    @Get()
     public async getDetail (@Query() query: GetDetailRequestDto): Promise<Omit<SysDept, "deletedAt">> {
 
-        this.logger.info("[getDetail] started")
         const data = await this.deptService.getDetail(query)
-        this.logger.info("[getDetail] completed")
+
         return data
 
     }
@@ -94,12 +85,10 @@ export class DeptController {
      * @returns {Promise<void>}
      */
     @Permission("system:dept:create")
-    @Post("create")
+    @Post()
     public async create (@Body() body: CreateRequestDto, @User() user: Request["user"]): Promise<void> {
 
-        this.logger.info("[create] started")
         await this.deptService.create(body, user)
-        this.logger.info("[create] completed")
 
     }
 
@@ -111,12 +100,10 @@ export class DeptController {
      * @returns {Promise<void>}
      */
     @Permission("system:dept:update")
-    @Post("update")
+    @Post()
     public async update (@Body() body: UpdateRequestDto, @User() user: Request["user"]): Promise<void> {
 
-        this.logger.info("[update] started")
         await this.deptService.update(body, user)
-        this.logger.info("[update] completed")
 
     }
 
@@ -127,12 +114,10 @@ export class DeptController {
      * @returns {Promise<void>}
      */
     @Permission("system:dept:delete")
-    @Post("delete")
+    @Post()
     public async delete (@Body() body: DeleteRequestDto): Promise<void> {
 
-        this.logger.info("[delete] started")
         await this.deptService.delete(body)
-        this.logger.info("[delete] completed")
 
     }
 

@@ -6,7 +6,6 @@ import { randomUUID } from "node:crypto"
 
 import { CACHE_MANAGER } from "@nestjs/cache-manager"
 import { Inject, Injectable } from "@nestjs/common"
-import { InjectPinoLogger } from "nestjs-pino"
 import { createMathExpr } from "svg-captcha"
 
 import { BusinessLogicException } from "@/exceptions"
@@ -14,15 +13,10 @@ import { BusinessLogicException } from "@/exceptions"
 import { GetResponseDto } from "./captcha.dto"
 
 import type { Cache } from "@nestjs/cache-manager"
-import type { PinoLogger } from "nestjs-pino"
 
 /** 验证码服务 */
 @Injectable()
 export class CaptchaService {
-
-    /** 日志记录器 */
-    @InjectPinoLogger(CaptchaService.name)
-    private readonly logger: PinoLogger
 
     /** 缓存管理器 */
     @Inject(CACHE_MANAGER)
@@ -34,8 +28,6 @@ export class CaptchaService {
      * @returns {Promise<GetResponseDto>} 获取验证码 响应 DTO
      */
     public async get (): Promise<GetResponseDto> {
-
-        this.logger.info("[get] started")
 
         /** 验证码唯一标识 */
         const captchaKey = randomUUID()
@@ -58,8 +50,6 @@ export class CaptchaService {
 
         // 存入缓存 (5分钟过期)
         await this.cacheManager.set(cacheKey, captcha.text, 300 * 1000)
-
-        this.logger.info("[get] completed")
 
         return {
             key: captchaKey,

@@ -3,7 +3,6 @@
  */
 
 import { Body, Controller, Get, Inject, Post, Query } from "@nestjs/common"
-import { InjectPinoLogger } from "nestjs-pino"
 
 import { Permission } from "@/decorators"
 
@@ -16,15 +15,9 @@ import {
 } from "./cache.dto"
 import { CacheService } from "./cache.service"
 
-import type { PinoLogger } from "nestjs-pino"
-
 /** 缓存监控控制器 */
 @Controller("cache")
 export class CacheController {
-
-    /** 日志记录器 */
-    @InjectPinoLogger(CacheController.name)
-    private readonly logger: PinoLogger
 
     /** 缓存监控服务 */
     @Inject(CacheService)
@@ -39,9 +32,8 @@ export class CacheController {
     @Get("getInfo")
     public async getInfo (): Promise<GetInfoResponseDto> {
 
-        this.logger.info("[getInfo] started")
         const data = await this.cacheService.getInfo()
-        this.logger.info("[getInfo] completed")
+
         return data
 
     }
@@ -55,9 +47,8 @@ export class CacheController {
     @Get("getNameList")
     public async getNameList (): Promise<string[]> {
 
-        this.logger.info("[getNameList] started")
         const data = await this.cacheService.getNameList()
-        this.logger.info("[getNameList] completed")
+
         return data
 
     }
@@ -72,9 +63,8 @@ export class CacheController {
     @Get("getKeyList")
     public async getKeyList (@Query() query: GetKeyListRequestDto): Promise<string[]> {
 
-        this.logger.info("[getKeyList] started")
         const data = await this.cacheService.getKeyList(query)
-        this.logger.info("[getKeyList] completed")
+
         return data
 
     }
@@ -89,9 +79,8 @@ export class CacheController {
     @Get("getValue")
     public async getValue (@Query() query: GetValueRequestDto): Promise<unknown> {
 
-        this.logger.info("[getValue] started")
         const data = await this.cacheService.getValue(query)
-        this.logger.info("[getValue] completed")
+
         return data
 
     }
@@ -106,9 +95,7 @@ export class CacheController {
     @Post("deleteByName")
     public async deleteByName (@Body() body: DeleteByNameRequestDto): Promise<void> {
 
-        this.logger.info("[deleteByName] started")
         await this.cacheService.deleteByName(body)
-        this.logger.info("[deleteByName] completed")
 
     }
 
@@ -122,9 +109,7 @@ export class CacheController {
     @Post("deleteByKey")
     public async deleteByKey (@Body() body: DeleteByKeyRequestDto): Promise<void> {
 
-        this.logger.info("[deleteByKey] started")
         await this.cacheService.deleteByKey(body)
-        this.logger.info("[deleteByKey] completed")
 
     }
 
@@ -137,9 +122,7 @@ export class CacheController {
     @Post("deleteAll")
     public async deleteAll (): Promise<void> {
 
-        this.logger.info("[deleteAll] started")
         await this.cacheService.deleteAll()
-        this.logger.info("[deleteAll] completed")
 
     }
 

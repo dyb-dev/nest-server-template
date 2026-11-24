@@ -28,7 +28,7 @@ export class CsrfService implements OnModuleInit {
     public generateCsrfToken: CsrfTokenGenerator
 
     /** Cookie 名称 */
-    private readonly COOKIE_NAME = "csrf-token"
+    private readonly COOKIE_NAME: string = "csrf-token"
 
     /** Cookie 配置选项 */
     private readonly COOKIE_OPTIONS: CookieOptions = {

@@ -2,10 +2,9 @@
  * @FileDesc: 用户控制器
  */
 
-import { Controller, Post, Get, Body, Query, Inject } from "@nestjs/common"
-import { InjectPinoLogger } from "nestjs-pino"
+import { Body, Query, Inject } from "@nestjs/common"
 
-import { Permission, User } from "@/decorators"
+import { Controller, Post, Get, Permission, User } from "@/decorators"
 import { PaginationResponseDto } from "@/dtos"
 
 import {
@@ -23,15 +22,10 @@ import { UserService } from "./user.service"
 
 import type { SysUser } from "@/prisma/client"
 import type { Request } from "express"
-import type { PinoLogger } from "nestjs-pino"
 
 /** 用户控制器 */
-@Controller("user")
+@Controller()
 export class UserController {
-
-    /** 日志记录器 */
-    @InjectPinoLogger(UserController.name)
-    private readonly logger: PinoLogger
 
     /** 用户服务 */
     @Inject(UserService)
@@ -45,15 +39,14 @@ export class UserController {
      * @returns {Promise<Omit<SysUser, "password" | "deletedAt">[]>} 用户列表
      */
     @Permission("system:user:read")
-    @Get("getList")
+    @Get()
     public async getList (
         @Query() query: GetListRequestDto,
         @User() user: Request["user"]
     ): Promise<Omit<SysUser, "password" | "deletedAt">[]> {
 
-        this.logger.info("[getList] started")
         const data = await this.userService.getList(query, user)
-        this.logger.info("[getList] completed")
+
         return data
 
     }
@@ -66,15 +59,14 @@ export class UserController {
      * @returns {Promise<PaginationResponseDto<Omit<SysUser, "password" | "deletedAt">>>} 用户列表和总数
      */
     @Permission("system:user:read")
-    @Get("getPageList")
+    @Get()
     public async getPageList (
         @Query() query: GetPageListRequestDto,
         @User() user: Request["user"]
     ): Promise<PaginationResponseDto<Omit<SysUser, "password" | "deletedAt">>> {
 
-        this.logger.info("[getPageList] started")
         const data = await this.userService.getPageList(query, user)
-        this.logger.info("[getPageList] completed")
+
         return data
 
     }
@@ -86,12 +78,11 @@ export class UserController {
      * @returns {Promise<Omit<SysUser, "password" | "deletedAt">>} 用户详情
      */
     @Permission("system:user:read")
-    @Get("getDetail")
+    @Get()
     public async getDetail (@Query() query: GetDetailRequestDto): Promise<Omit<SysUser, "password" | "deletedAt">> {
 
-        this.logger.info("[getDetail] started")
         const data = await this.userService.getDetail(query)
-        this.logger.info("[getDetail] completed")
+
         return data
 
     }
@@ -104,12 +95,10 @@ export class UserController {
      * @returns {Promise<void>}
      */
     @Permission("system:user:create")
-    @Post("create")
+    @Post()
     public async create (@Body() body: CreateRequestDto, @User() user: Request["user"]): Promise<void> {
 
-        this.logger.info("[create] started")
         await this.userService.create(body, user)
-        this.logger.info("[create] completed")
 
     }
 
@@ -121,12 +110,10 @@ export class UserController {
      * @returns {Promise<void>}
      */
     @Permission("system:user:update")
-    @Post("update")
+    @Post()
     public async update (@Body() body: UpdateRequestDto, @User() user: Request["user"]): Promise<void> {
 
-        this.logger.info("[update] started")
         await this.userService.update(body, user)
-        this.logger.info("[update] completed")
 
     }
 
@@ -138,12 +125,10 @@ export class UserController {
      * @returns {Promise<void>}
      */
     @Permission("system:user:update")
-    @Post("updateStatus")
+    @Post()
     public async updateStatus (@Body() body: UpdateStatusRequestDto, @User() user: Request["user"]): Promise<void> {
 
-        this.logger.info("[updateStatus] started")
         await this.userService.updateStatus(body, user)
-        this.logger.info("[updateStatus] completed")
 
     }
 
@@ -155,12 +140,10 @@ export class UserController {
      * @returns {Promise<void>}
      */
     @Permission("system:user:resetPassword")
-    @Post("resetPassword")
+    @Post()
     public async resetPassword (@Body() body: ResetPasswordRequestDto, @User() user: Request["user"]): Promise<void> {
 
-        this.logger.info("[resetPassword] started")
         await this.userService.resetPassword(body, user)
-        this.logger.info("[resetPassword] completed")
 
     }
 
@@ -172,12 +155,10 @@ export class UserController {
      * @returns {Promise<void>}
      */
     @Permission("system:user:delete")
-    @Post("delete")
+    @Post()
     public async delete (@Body() body: DeleteRequestDto, @User() user: Request["user"]): Promise<void> {
 
-        this.logger.info("[delete] started")
         await this.userService.delete(body, user)
-        this.logger.info("[delete] completed")
 
     }
 
@@ -189,12 +170,10 @@ export class UserController {
      * @returns {Promise<void>}
      */
     @Permission("system:user:delete")
-    @Post("batchDelete")
+    @Post()
     public async batchDelete (@Body() body: BatchDeleteRequestDto, @User() user: Request["user"]): Promise<void> {
 
-        this.logger.info("[batchDelete] started")
         await this.userService.batchDelete(body, user)
-        this.logger.info("[batchDelete] completed")
 
     }
 
@@ -204,12 +183,11 @@ export class UserController {
      * @returns {Promise<Omit<SysUser, "password" | "deletedAt">[]>} 激活用户列表
      */
     @Permission("system:user:read")
-    @Get("getActiveList")
+    @Get()
     public async getActiveList (): Promise<Omit<SysUser, "password" | "deletedAt">[]> {
 
-        this.logger.info("[getActiveList] started")
         const data = await this.userService.getActiveList()
-        this.logger.info("[getActiveList] completed")
+
         return data
 
     }

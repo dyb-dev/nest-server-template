@@ -19,7 +19,7 @@ node_modules
 *.sql
 *.prisma
 /src/prisma
-/uploads
+/storage
 .*
 *-lock.*
 *.md

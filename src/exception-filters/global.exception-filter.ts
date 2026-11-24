@@ -22,6 +22,7 @@ import {
 } from "@/exceptions"
 import { OperationLogService } from "@/modules"
 import { PrismaClientKnownRequestError } from "@/prisma/internal/prismaNamespace"
+import { getBaseUrl } from "@/utils"
 
 import { EResponseCode } from "@/types"
 
@@ -64,22 +65,23 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         const response = httpContext.getResponse<Response>()
 
         const {
-            requestId,
+            id,
             startTime,
             user,
             method,
-            requestPath: path,
-            requestParams: params,
-            clientIp: ip,
+            path,
+            ip,
             location,
             browser,
-            os
+            os,
+            headers: { referer },
+            maskedParams: params
         } = request
 
         const { httpStatus, code, message } = this.resolveException(exception)
 
         const failResponseDto = ResponseDto.fail({
-            requestId,
+            requestId: id as string,
             code,
             message
         })
@@ -87,7 +89,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         const duration = Date.now() - startTime
 
         this.operationLogService.create({
-            requestId,
+            requestId: id as string,
             userId: user?.id,
             username: user?.username,
             method,
@@ -105,14 +107,26 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 
         this.logger.error(
             {
-                requestId,
-                ...omit(failResponseDto, ["data", "datetime", "requestId"]),
-                duration: `${duration}ms`
+                request: {
+                    id,
+                    userId: user?.id ?? null,
+                    method,
+                    path,
+                    params,
+                    ip,
+                    location,
+                    browser,
+                    os,
+                    referer: referer ? getBaseUrl(referer) : null
+                },
+                response: {
+                    ...omit(failResponseDto, ["data", "requestId"])
+                },
+                duration,
+                error: exception
             },
             "Request failed"
         )
-
-        this.logger.error(`Stack trace\n${exception.stack}`)
 
         response.status(httpStatus).json(failResponseDto)
 

@@ -2,10 +2,9 @@
  * @FileDesc: 字典项控制器
  */
 
-import { Controller, Post, Get, Body, Query, Inject } from "@nestjs/common"
-import { InjectPinoLogger } from "nestjs-pino"
+import { Body, Query, Inject } from "@nestjs/common"
 
-import { Permission, User } from "@/decorators"
+import { Controller, Post, Get, Permission, User } from "@/decorators"
 import { PaginationResponseDto } from "@/dtos"
 
 import {
@@ -21,15 +20,10 @@ import { DictItemService } from "./dict-item.service"
 
 import type { SysDictItem } from "@/prisma/client"
 import type { Request } from "express"
-import type { PinoLogger } from "nestjs-pino"
 
 /** 字典项控制器 */
-@Controller("dict-item")
+@Controller()
 export class DictItemController {
-
-    /** 日志记录器 */
-    @InjectPinoLogger(DictItemController.name)
-    private readonly logger: PinoLogger
 
     /** 字典项服务 */
     @Inject(DictItemService)
@@ -42,12 +36,11 @@ export class DictItemController {
      * @returns {Promise<SysDictItem[]>} 字典项列表
      */
     @Permission("system:dict:read")
-    @Get("getList")
+    @Get()
     public async getList (@Query() query: GetListRequestDto): Promise<SysDictItem[]> {
 
-        this.logger.info("[getList] started")
         const data = await this.dictItemService.getList(query)
-        this.logger.info("[getList] completed")
+
         return data
 
     }
@@ -59,12 +52,11 @@ export class DictItemController {
      * @returns {Promise<PaginationResponseDto<SysDictItem>>} 字典项列表和总数
      */
     @Permission("system:dict:read")
-    @Get("getPageList")
+    @Get()
     public async getPageList (@Query() query: GetPageListRequestDto): Promise<PaginationResponseDto<SysDictItem>> {
 
-        this.logger.info("[getPageList] started")
         const data = await this.dictItemService.getPageList(query)
-        this.logger.info("[getPageList] completed")
+
         return data
 
     }
@@ -76,12 +68,11 @@ export class DictItemController {
      * @returns {Promise<SysDictItem>} 字典项详情
      */
     @Permission("system:dict:read")
-    @Get("getDetail")
+    @Get()
     public async getDetail (@Query() query: GetDetailRequestDto): Promise<SysDictItem> {
 
-        this.logger.info("[getDetail] started")
         const data = await this.dictItemService.getDetail(query)
-        this.logger.info("[getDetail] completed")
+
         return data
 
     }
@@ -94,12 +85,10 @@ export class DictItemController {
      * @returns {Promise<void>}
      */
     @Permission("system:dict:create")
-    @Post("create")
+    @Post()
     public async create (@Body() body: CreateRequestDto, @User() user: Request["user"]): Promise<void> {
 
-        this.logger.info("[create] started")
         await this.dictItemService.create(body, user)
-        this.logger.info("[create] completed")
 
     }
 
@@ -111,12 +100,10 @@ export class DictItemController {
      * @returns {Promise<void>}
      */
     @Permission("system:dict:update")
-    @Post("update")
+    @Post()
     public async update (@Body() body: UpdateRequestDto, @User() user: Request["user"]): Promise<void> {
 
-        this.logger.info("[update] started")
         await this.dictItemService.update(body, user)
-        this.logger.info("[update] completed")
 
     }
 
@@ -127,12 +114,10 @@ export class DictItemController {
      * @returns {Promise<void>}
      */
     @Permission("system:dict:delete")
-    @Post("delete")
+    @Post()
     public async delete (@Body() body: DeleteRequestDto): Promise<void> {
 
-        this.logger.info("[delete] started")
         await this.dictItemService.delete(body)
-        this.logger.info("[delete] completed")
 
     }
 
@@ -143,12 +128,10 @@ export class DictItemController {
      * @returns {Promise<void>}
      */
     @Permission("system:dict:delete")
-    @Post("batchDelete")
+    @Post()
     public async batchDelete (@Body() body: BatchDeleteRequestDto): Promise<void> {
 
-        this.logger.info("[batchDelete] started")
         await this.dictItemService.batchDelete(body)
-        this.logger.info("[batchDelete] completed")
 
     }
 

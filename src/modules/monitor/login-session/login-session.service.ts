@@ -4,7 +4,6 @@
 
 import { Inject, Injectable } from "@nestjs/common"
 import { Transactional } from "@nestjs-cls/transactional"
-import { InjectPinoLogger } from "nestjs-pino"
 
 import { Job } from "@/decorators"
 import { PaginationResponseDto } from "@/dtos"
@@ -18,15 +17,10 @@ import { LoginSessionRepository } from "./login-session.repository"
 
 import type { SysLoginSession, Prisma } from "@/prisma/client"
 import type { TransactionalAdapterPrisma } from "@nestjs-cls/transactional-adapter-prisma"
-import type { PinoLogger } from "nestjs-pino"
 
 /** 登录会话服务 */
 @Injectable()
 export class LoginSessionService {
-
-    /** 日志记录器 */
-    @InjectPinoLogger(LoginSessionService.name)
-    private readonly logger: PinoLogger
 
     /** 登录会话仓储 */
     @Inject(LoginSessionRepository)
@@ -44,12 +38,9 @@ export class LoginSessionService {
      */
     public async getList (params: GetListRequestDto): Promise<SysLoginSession[]> {
 
-        this.logger.info("[getList] started")
-
         const where = this.buildQueryWhere(params)
         const data = await this.loginSessionRepository.findMany({ where })
 
-        this.logger.info("[getList] completed")
         return data
 
     }
@@ -62,8 +53,6 @@ export class LoginSessionService {
      */
     public async getPageList (params: GetPageListRequestDto): Promise<PaginationResponseDto<SysLoginSession>> {
 
-        this.logger.info("[getPageList] started")
-
         const { page, pageSize, ...restParams } = params
 
         const where = this.buildQueryWhere(restParams)
@@ -72,7 +61,6 @@ export class LoginSessionService {
 
         const data = await this.loginSessionRepository.findManyByPage(skip, take, { where })
 
-        this.logger.info("[getPageList] completed")
         return data
 
     }
@@ -86,12 +74,8 @@ export class LoginSessionService {
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async delete (params: DeleteRequestDto): Promise<void> {
 
-        this.logger.info("[delete] started")
-
         await this.checkLoginSessionExists(params.id)
         await this.loginSessionRepository.deleteById(params.id)
-
-        this.logger.info("[delete] completed")
 
     }
 

@@ -4,7 +4,6 @@
 
 import { Inject, Injectable } from "@nestjs/common"
 import { Reflector } from "@nestjs/core"
-import { InjectPinoLogger } from "nestjs-pino"
 
 import { REPLAY_KEY } from "@/decorators"
 import { ReplayRequestException } from "@/exceptions"
@@ -12,15 +11,10 @@ import { ReplayService } from "@/modules"
 
 import type { CanActivate, ExecutionContext } from "@nestjs/common"
 import type { Request } from "express"
-import type { PinoLogger } from "nestjs-pino"
 
 /** 防重放守卫 */
 @Injectable()
 export class ReplayGuard implements CanActivate {
-
-    /** 日志记录器 */
-    @InjectPinoLogger(ReplayGuard.name)
-    private readonly logger: PinoLogger
 
     /** 反射器 */
     @Inject(Reflector)
@@ -40,8 +34,6 @@ export class ReplayGuard implements CanActivate {
             return true
 
         }
-
-        this.logger.info("Verification started")
 
         const httpContext = context.switchToHttp()
         const request = httpContext.getRequest<Request>()
@@ -69,7 +61,6 @@ export class ReplayGuard implements CanActivate {
 
         }
 
-        this.logger.info("Verification completed")
         return true
 
     }

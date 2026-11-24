@@ -4,7 +4,6 @@
 
 import { Inject, Injectable } from "@nestjs/common"
 import { Transactional } from "@nestjs-cls/transactional"
-import { InjectPinoLogger } from "nestjs-pino"
 
 import { PaginationResponseDto } from "@/dtos"
 import { BusinessLogicException } from "@/exceptions"
@@ -26,15 +25,10 @@ import { PostRepository } from "./post.repository"
 import type { SysPost, Prisma } from "@/prisma/client"
 import type { TransactionalAdapterPrisma } from "@nestjs-cls/transactional-adapter-prisma"
 import type { Request } from "express"
-import type { PinoLogger } from "nestjs-pino"
 
 /** 岗位服务 */
 @Injectable()
 export class PostService {
-
-    /** 日志记录器 */
-    @InjectPinoLogger(PostService.name)
-    private readonly logger: PinoLogger
 
     /** 岗位仓储 */
     @Inject(PostRepository)
@@ -52,12 +46,9 @@ export class PostService {
      */
     public async getList (params: GetListRequestDto): Promise<SysPost[]> {
 
-        this.logger.info("[getList] started")
-
         const where = this.buildQueryWhere(params)
         const data = await this.postRepository.findMany({ where })
 
-        this.logger.info("[getList] completed")
         return data
 
     }
@@ -70,8 +61,6 @@ export class PostService {
      */
     public async getPageList (params: GetPageListRequestDto): Promise<PaginationResponseDto<SysPost>> {
 
-        this.logger.info("[getPageList] started")
-
         const { page, pageSize, ...restParams } = params
 
         const where = this.buildQueryWhere(restParams)
@@ -80,7 +69,6 @@ export class PostService {
 
         const data = await this.postRepository.findManyByPage(skip, take, { where })
 
-        this.logger.info("[getPageList] completed")
         return data
 
     }
@@ -93,11 +81,8 @@ export class PostService {
      */
     public async getDetail (params: GetDetailRequestDto): Promise<SysPost> {
 
-        this.logger.info("[getDetail] started")
-
         const data = await this.checkPostExists(params.id)
 
-        this.logger.info("[getDetail] completed")
         return data
 
     }
@@ -112,8 +97,6 @@ export class PostService {
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async create (params: CreateRequestDto, user: Request["user"]): Promise<void> {
 
-        this.logger.info("[create] started")
-
         await this.checkNameNotExists(params.name)
         await this.checkCodeNotExists(params.code)
 
@@ -123,8 +106,6 @@ export class PostService {
         }
 
         await this.postRepository.create(createData)
-
-        this.logger.info("[create] completed")
 
     }
 
@@ -137,8 +118,6 @@ export class PostService {
      */
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async update (params: UpdateRequestDto, user: Request["user"]): Promise<void> {
-
-        this.logger.info("[update] started")
 
         const existingPost = await this.checkPostExists(params.id)
 
@@ -161,8 +140,6 @@ export class PostService {
             updatedBy: user?.username
         })
 
-        this.logger.info("[update] completed")
-
     }
 
     /**
@@ -173,8 +150,6 @@ export class PostService {
      */
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async delete (params: DeleteRequestDto): Promise<void> {
-
-        this.logger.info("[delete] started")
 
         await this.checkPostExists(params.id)
 
@@ -187,8 +162,6 @@ export class PostService {
 
         await this.postRepository.deleteById(params.id)
 
-        this.logger.info("[delete] completed")
-
     }
 
     /**
@@ -199,8 +172,6 @@ export class PostService {
      */
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async batchDelete (params: BatchDeleteRequestDto): Promise<void> {
-
-        this.logger.info("[batchDelete] started")
 
         const posts = await this.postRepository.findMany({
             where: { id: { in: params.ids } }
@@ -222,8 +193,6 @@ export class PostService {
         await this.postRepository.deleteMany({
             where: { id: { in: params.ids } }
         })
-
-        this.logger.info("[batchDelete] completed")
 
     }
 

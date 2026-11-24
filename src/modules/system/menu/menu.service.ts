@@ -4,7 +4,6 @@
 
 import { forwardRef, Inject, Injectable } from "@nestjs/common"
 import { Transactional } from "@nestjs-cls/transactional"
-import { InjectPinoLogger } from "nestjs-pino"
 
 import { BusinessLogicException } from "@/exceptions"
 import { SysMenuType } from "@/prisma/client"
@@ -27,15 +26,10 @@ import { MenuRepository } from "./menu.repository"
 import type { SysMenu, Prisma } from "@/prisma/client"
 import type { TransactionalAdapterPrisma } from "@nestjs-cls/transactional-adapter-prisma"
 import type { Request } from "express"
-import type { PinoLogger } from "nestjs-pino"
 
 /** 菜单服务 */
 @Injectable()
 export class MenuService {
-
-    /** 日志记录器 */
-    @InjectPinoLogger(MenuService.name)
-    private readonly logger: PinoLogger
 
     /** 菜单仓储 */
     @Inject(MenuRepository)
@@ -62,8 +56,6 @@ export class MenuService {
      */
     public async getList (params: GetListRequestDto, user: Request["user"]): Promise<SysMenu[]> {
 
-        this.logger.info("[getList] started")
-
         let data: SysMenu[] = []
 
         if (user?.id) {
@@ -84,7 +76,6 @@ export class MenuService {
 
         }
 
-        this.logger.info("[getList] completed")
         return data
 
     }
@@ -97,8 +88,6 @@ export class MenuService {
      * @returns {Promise<(SysMenu & { children: SysMenu[] })[]>} 菜单树
      */
     public async getTree (params: GetTreeRequestDto, user: Request["user"]): Promise<(SysMenu & { children: SysMenu[] })[]> {
-
-        this.logger.info("[getTree] started")
 
         let tree: (SysMenu & { children: SysMenu[] })[] = []
 
@@ -122,7 +111,6 @@ export class MenuService {
 
         }
 
-        this.logger.info("[getTree] completed")
         return tree
 
     }
@@ -135,11 +123,8 @@ export class MenuService {
      */
     public async getDetail (params: GetDetailRequestDto): Promise<SysMenu> {
 
-        this.logger.info("[getDetail] started")
-
         const data = await this.checkMenuExists(params.id)
 
-        this.logger.info("[getDetail] completed")
         return data
 
     }
@@ -153,8 +138,6 @@ export class MenuService {
      */
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async create (params: CreateRequestDto, user: Request["user"]): Promise<void> {
-
-        this.logger.info("[create] started")
 
         this.validateFieldsByType(params)
 
@@ -194,8 +177,6 @@ export class MenuService {
 
         }
 
-        this.logger.info("[create] completed")
-
     }
 
     /**
@@ -207,8 +188,6 @@ export class MenuService {
      */
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async update (params: UpdateRequestDto, user: Request["user"]): Promise<void> {
-
-        this.logger.info("[update] started")
 
         this.validateFieldsByType(params)
 
@@ -261,8 +240,6 @@ export class MenuService {
             updatedBy: user?.username
         })
 
-        this.logger.info("[update] completed")
-
     }
 
     /**
@@ -273,8 +250,6 @@ export class MenuService {
      */
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async delete (params: DeleteRequestDto): Promise<void> {
-
-        this.logger.info("[delete] started")
 
         await this.checkMenuExists(params.id)
 
@@ -289,8 +264,6 @@ export class MenuService {
 
         await this.menuRepository.deleteById(params.id)
 
-        this.logger.info("[delete] completed")
-
     }
 
     /**
@@ -300,15 +273,12 @@ export class MenuService {
      */
     public async getActiveTree (): Promise<(SysMenu & { children: SysMenu[] })[]> {
 
-        this.logger.info("[getActiveTree] started")
-
         const data = await this.menuRepository.findMany({
             where: { isActive: true }
         })
 
         const tree = this.buildTree(data)
 
-        this.logger.info("[getActiveTree] completed")
         return tree
 
     }

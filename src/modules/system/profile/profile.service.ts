@@ -4,7 +4,6 @@
 
 import { Inject, Injectable } from "@nestjs/common"
 import { Transactional } from "@nestjs-cls/transactional"
-import { InjectPinoLogger } from "nestjs-pino"
 
 import { BusinessLogicException } from "@/exceptions"
 
@@ -16,15 +15,10 @@ import { UpdatePasswordRequestDto, UpdateAvatarRequestDto, UpdateInfoRequestDto 
 import type { SysUser } from "@/prisma/client"
 import type { TransactionalAdapterPrisma } from "@nestjs-cls/transactional-adapter-prisma"
 import type { Request } from "express"
-import type { PinoLogger } from "nestjs-pino"
 
 /** 个人主页服务 */
 @Injectable()
 export class ProfileService {
-
-    /** 日志记录器 */
-    @InjectPinoLogger(ProfileService.name)
-    private readonly logger: PinoLogger
 
     /** 用户服务 */
     @Inject(UserService)
@@ -38,14 +32,13 @@ export class ProfileService {
      */
     public async getInfo (user: Request["user"]): Promise<Omit<SysUser, "password" | "deletedAt">> {
 
-        this.logger.info("[getInfo] started")
         if (!user) {
 
             throw new BusinessLogicException("用户未登录")
 
         }
         const data = await this.userService.findById(user.id)
-        this.logger.info("[getInfo] completed")
+
         return data
 
     }
@@ -60,9 +53,7 @@ export class ProfileService {
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async updateInfo (params: UpdateInfoRequestDto, user: Request["user"]): Promise<void> {
 
-        this.logger.info("[updateInfo] started")
         await this.userService.updateInfo(params, user)
-        this.logger.info("[updateInfo] completed")
 
     }
 
@@ -76,9 +67,7 @@ export class ProfileService {
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async updatePassword (params: UpdatePasswordRequestDto, user: Request["user"]): Promise<void> {
 
-        this.logger.info("[updatePassword] started")
         await this.userService.updatePassword(params, user)
-        this.logger.info("[updatePassword] completed")
 
     }
 
@@ -92,9 +81,7 @@ export class ProfileService {
     @Transactional<TransactionalAdapterPrisma<DatabaseService>>()
     public async updateAvatar (params: UpdateAvatarRequestDto, user: Request["user"]): Promise<void> {
 
-        this.logger.info("[updateAvatar] started")
         await this.userService.updateAvatar(params, user)
-        this.logger.info("[updateAvatar] completed")
 
     }
 

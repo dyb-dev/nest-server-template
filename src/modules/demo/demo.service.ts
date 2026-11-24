@@ -77,9 +77,8 @@ implements OnModuleInit, OnApplicationBootstrap, OnModuleDestroy, BeforeApplicat
      */
     public async getDemoList (requestDto: GetDemoListRequestDto): Promise<string[]> {
 
-        this.logger.info("[getDemoList] started")
         const data = await Promise.resolve(requestDto.demoList)
-        this.logger.info("[getDemoList] completed")
+
         return data
 
     }

@@ -9,6 +9,8 @@ import { Injectable } from "@nestjs/common"
 import { CryptoRequestDto, CryptoResponseDto } from "@/dtos"
 import { CryptoOperationException } from "@/exceptions"
 
+import type { CipherGCMTypes } from "node:crypto"
+
 const { VITE_RSA_PUBLIC_SECRET, VITE_RSA_PRIVATE_SECRET, VITE_AES_SECRET, VITE_HMAC_SECRET } = import.meta.env
 
 /** 加解密服务 */
@@ -16,22 +18,22 @@ const { VITE_RSA_PUBLIC_SECRET, VITE_RSA_PRIVATE_SECRET, VITE_AES_SECRET, VITE_H
 export class CryptoService {
 
     /** RSA 填充方式 */
-    private readonly RSA_PADDING = constants.RSA_PKCS1_OAEP_PADDING
+    private readonly RSA_PADDING: number = constants.RSA_PKCS1_OAEP_PADDING
 
     /** RSA OAEP Hash 算法 */
-    private readonly RSA_OAEP_HASH = "sha256"
+    private readonly RSA_OAEP_HASH: string = "sha256"
 
     /** AES 算法 */
-    private readonly AES_ALGORITHM = "aes-256-gcm"
+    private readonly AES_ALGORITHM: CipherGCMTypes = "aes-256-gcm"
 
     /** AES-256-GCM IV 长度（字节） */
-    private readonly AES_IV_LENGTH = 12
+    private readonly AES_IV_LENGTH: number = 12
 
     /** AES-256-GCM 认证标签长度（字节） */
-    private readonly AES_AUTH_TAG_LENGTH = 16
+    private readonly AES_AUTH_TAG_LENGTH: number = 16
 
     /** HMAC 算法 */
-    private readonly HMAC_ALGORITHM = "sha256"
+    private readonly HMAC_ALGORITHM: string = "sha256"
 
     /**
      * RSA 加密

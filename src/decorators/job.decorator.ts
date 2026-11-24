@@ -12,7 +12,7 @@ export const JOB_KEY = Symbol("Job")
 /**
  * 定时任务装饰器
  *
- * @param {string} key 任务唯一标识
- * @returns {CustomDecorator<typeof JOB_KEY>} 可用于方法上的装饰器
+ * @param {string} invokeTarget 调用目标
+ * @returns {CustomDecorator<typeof JOB_KEY>} 方法装饰器
  */
-export const Job = (key: string): CustomDecorator<typeof JOB_KEY> => SetMetadata(JOB_KEY, key)
+export const Job = (invokeTarget: string): CustomDecorator<typeof JOB_KEY> => SetMetadata(JOB_KEY, invokeTarget)

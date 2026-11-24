@@ -19,4 +19,4 @@ logs
 dist
 node_modules
 /src/prisma
-/uploads
+/storage

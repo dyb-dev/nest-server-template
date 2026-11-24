@@ -2,25 +2,19 @@
  * @FileDesc: 认证控制器
  */
 
-import { Body, Controller, Inject, Post, Req, Res } from "@nestjs/common"
-import { InjectPinoLogger } from "nestjs-pino"
+import { Body, Inject, Req, Res } from "@nestjs/common"
 
-import { Public, Cookies } from "@/decorators"
+import { Public, Cookies, Controller, Post } from "@/decorators"
 
 import { RegisterRequestDto, LoginRequestDto } from "./auth.dto"
 import { AuthService } from "./auth.service"
 
 import type { SysUser } from "@/prisma/client"
 import type { Request, Response } from "express"
-import type { PinoLogger } from "nestjs-pino"
 
 /** 认证控制器 */
-@Controller("auth")
+@Controller()
 export class AuthController {
-
-    /** 日志记录器 */
-    @InjectPinoLogger(AuthController.name)
-    private readonly logger: PinoLogger
 
     /** 认证服务 */
     @Inject(AuthService)
@@ -33,12 +27,10 @@ export class AuthController {
      * @returns {Promise<void>}
      */
     @Public()
-    @Post("register")
+    @Post()
     public async register (@Body() body: RegisterRequestDto): Promise<void> {
 
-        this.logger.info("[register] started")
         await this.authService.register(body)
-        this.logger.info("[register] completed")
 
     }
 
@@ -51,16 +43,14 @@ export class AuthController {
      * @returns {Promise<Omit<SysUser, "password" | "deletedAt">>} 用户信息
      */
     @Public()
-    @Post("login")
+    @Post()
     public async login (
         @Req() request: Request,
         @Res({ passthrough: true }) response: Response,
         @Body() body: LoginRequestDto
     ): Promise<Omit<SysUser, "password" | "deletedAt">> {
 
-        this.logger.info("[login] started")
         const user = await this.authService.login(request, response, body)
-        this.logger.info("[login] completed")
         return user
 
     }
@@ -74,16 +64,14 @@ export class AuthController {
      * @returns {Promise<void>}
      */
     @Public()
-    @Post("refreshTokens")
+    @Post()
     public async refreshTokens (
         @Req() request: Request,
         @Res({ passthrough: true }) response: Response,
         @Cookies() cookies: Record<string, string>
     ): Promise<void> {
 
-        this.logger.info("[refreshTokens] started")
         await this.authService.refreshTokens(request, response, cookies[this.authService.REFRESH_TOKEN_COOKIE_NAME])
-        this.logger.info("[refreshTokens] completed")
 
     }
 
@@ -94,15 +82,13 @@ export class AuthController {
      * @param {Record<string, string>} cookies Cookie 对象
      * @returns {Promise<void>}
      */
-    @Post("logout")
+    @Post()
     public async logout (
         @Res({ passthrough: true }) response: Response,
         @Cookies() cookies: Record<string, string>
     ): Promise<void> {
 
-        this.logger.info("[logout] started")
         await this.authService.logout(response, cookies[this.authService.REFRESH_TOKEN_COOKIE_NAME])
-        this.logger.info("[logout] completed")
 
     }
 

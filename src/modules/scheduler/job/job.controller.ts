@@ -2,10 +2,9 @@
  * @FileDesc: 定时任务控制器
  */
 
-import { Controller, Post, Get, Body, Query, Inject } from "@nestjs/common"
-import { InjectPinoLogger } from "nestjs-pino"
+import { Body, Query, Inject } from "@nestjs/common"
 
-import { Permission, User } from "@/decorators"
+import { Controller, Post, Get, Permission, User } from "@/decorators"
 import { PaginationResponseDto } from "@/dtos"
 
 import {
@@ -23,15 +22,10 @@ import { JobService } from "./job.service"
 
 import type { SysJob } from "@/prisma/client"
 import type { Request } from "express"
-import type { PinoLogger } from "nestjs-pino"
 
 /** 定时任务控制器 */
-@Controller("job")
+@Controller()
 export class JobController {
-
-    /** 日志记录器 */
-    @InjectPinoLogger(JobController.name)
-    private readonly logger: PinoLogger
 
     /** 定时任务服务 */
     @Inject(JobService)
@@ -44,12 +38,11 @@ export class JobController {
      * @returns {Promise<SysJob[]>} 定时任务列表
      */
     @Permission("system:job:read")
-    @Get("getList")
+    @Get()
     public async getList (@Query() query: GetListRequestDto): Promise<SysJob[]> {
 
-        this.logger.info("[getList] started")
         const data = await this.jobService.getList(query)
-        this.logger.info("[getList] completed")
+
         return data
 
     }
@@ -61,12 +54,11 @@ export class JobController {
      * @returns {Promise<PaginationResponseDto<SysJob>>} 定时任务列表和总数
      */
     @Permission("system:job:read")
-    @Get("getPageList")
+    @Get()
     public async getPageList (@Query() query: GetPageListRequestDto): Promise<PaginationResponseDto<SysJob>> {
 
-        this.logger.info("[getPageList] started")
         const data = await this.jobService.getPageList(query)
-        this.logger.info("[getPageList] completed")
+
         return data
 
     }
@@ -78,12 +70,11 @@ export class JobController {
      * @returns {Promise<SysJob>} 定时任务详情
      */
     @Permission("system:job:read")
-    @Get("getDetail")
+    @Get()
     public async getDetail (@Query() query: GetDetailRequestDto): Promise<SysJob> {
 
-        this.logger.info("[getDetail] started")
         const data = await this.jobService.getDetail(query)
-        this.logger.info("[getDetail] completed")
+
         return data
 
     }
@@ -94,12 +85,11 @@ export class JobController {
      * @returns {Promise<string[]>} 可用的调用目标列表
      */
     @Permission("system:job:read")
-    @Get("getAvailableInvokeTargetList")
+    @Get()
     public async getAvailableInvokeTargetList (): Promise<string[]> {
 
-        this.logger.info("[getAvailableInvokeTargetList] started")
         const data = await this.jobService.getAvailableInvokeTargetList()
-        this.logger.info("[getAvailableInvokeTargetList] completed")
+
         return data
 
     }
@@ -112,12 +102,10 @@ export class JobController {
      * @returns {Promise<void>}
      */
     @Permission("system:job:create")
-    @Post("create")
+    @Post()
     public async create (@Body() body: CreateRequestDto, @User() user: Request["user"]): Promise<void> {
 
-        this.logger.info("[create] started")
         await this.jobService.create(body, user)
-        this.logger.info("[create] completed")
 
     }
 
@@ -129,12 +117,10 @@ export class JobController {
      * @returns {Promise<void>}
      */
     @Permission("system:job:update")
-    @Post("update")
+    @Post()
     public async update (@Body() body: UpdateRequestDto, @User() user: Request["user"]): Promise<void> {
 
-        this.logger.info("[update] started")
         await this.jobService.update(body, user)
-        this.logger.info("[update] completed")
 
     }
 
@@ -146,12 +132,10 @@ export class JobController {
      * @returns {Promise<void>}
      */
     @Permission("system:job:update")
-    @Post("updateStatus")
+    @Post()
     public async updateStatus (@Body() body: UpdateStatusRequestDto, @User() user: Request["user"]): Promise<void> {
 
-        this.logger.info("[updateStatus] started")
         await this.jobService.updateStatus(body, user)
-        this.logger.info("[updateStatus] completed")
 
     }
 
@@ -162,12 +146,10 @@ export class JobController {
      * @returns {Promise<void>}
      */
     @Permission("system:job:delete")
-    @Post("delete")
+    @Post()
     public async delete (@Body() body: DeleteRequestDto): Promise<void> {
 
-        this.logger.info("[delete] started")
         await this.jobService.delete(body)
-        this.logger.info("[delete] completed")
 
     }
 
@@ -178,12 +160,10 @@ export class JobController {
      * @returns {Promise<void>}
      */
     @Permission("system:job:delete")
-    @Post("batchDelete")
+    @Post()
     public async batchDelete (@Body() body: BatchDeleteRequestDto): Promise<void> {
 
-        this.logger.info("[batchDelete] started")
         await this.jobService.batchDelete(body)
-        this.logger.info("[batchDelete] completed")
 
     }
 
@@ -194,12 +174,10 @@ export class JobController {
      * @returns {Promise<void>}
      */
     @Permission("system:job:run")
-    @Post("run")
+    @Post()
     public async run (@Body() body: RunRequestDto): Promise<void> {
 
-        this.logger.info("[run] started")
         await this.jobService.run(body)
-        this.logger.info("[run] completed")
 
     }
 

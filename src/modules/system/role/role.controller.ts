@@ -2,10 +2,9 @@
  * @FileDesc: 角色控制器
  */
 
-import { Controller, Get, Post, Body, Query, Inject } from "@nestjs/common"
-import { InjectPinoLogger } from "nestjs-pino"
+import { Body, Query, Inject } from "@nestjs/common"
 
-import { Permission, User } from "@/decorators"
+import { Controller, Get, Post, Permission, User } from "@/decorators"
 import { PaginationResponseDto } from "@/dtos"
 
 import {
@@ -28,15 +27,10 @@ import { RoleService } from "./role.service"
 
 import type { SysRole, SysUser } from "@/prisma/client"
 import type { Request } from "express"
-import type { PinoLogger } from "nestjs-pino"
 
 /** 角色控制器 */
-@Controller("role")
+@Controller()
 export class RoleController {
-
-    /** 日志记录器 */
-    @InjectPinoLogger(RoleController.name)
-    private readonly logger: PinoLogger
 
     /** 角色服务 */
     @Inject(RoleService)
@@ -49,12 +43,11 @@ export class RoleController {
      * @returns {Promise<Omit<SysRole, "deletedAt">[]>} 角色列表
      */
     @Permission("system:role:read")
-    @Get("getList")
+    @Get()
     public async getList (@Query() query: GetListRequestDto): Promise<Omit<SysRole, "deletedAt">[]> {
 
-        this.logger.info("[getList] started")
         const data = await this.roleService.getList(query)
-        this.logger.info("[getList] completed")
+
         return data
 
     }
@@ -66,12 +59,11 @@ export class RoleController {
      * @returns {Promise<PaginationResponseDto<Omit<SysRole, "deletedAt">>>} 角色列表和总数
      */
     @Permission("system:role:read")
-    @Get("getPageList")
+    @Get()
     public async getPageList (@Query() query: GetPageListRequestDto): Promise<PaginationResponseDto<Omit<SysRole, "deletedAt">>> {
 
-        this.logger.info("[getPageList] started")
         const data = await this.roleService.getPageList(query)
-        this.logger.info("[getPageList] completed")
+
         return data
 
     }
@@ -83,12 +75,11 @@ export class RoleController {
      * @returns {Promise<Omit<SysRole, "deletedAt">>} 角色详情
      */
     @Permission("system:role:read")
-    @Get("getDetail")
+    @Get()
     public async getDetail (@Query() query: GetDetailRequestDto): Promise<Omit<SysRole, "deletedAt">> {
 
-        this.logger.info("[getDetail] started")
         const data = await this.roleService.getDetail(query)
-        this.logger.info("[getDetail] completed")
+
         return data
 
     }
@@ -101,12 +92,10 @@ export class RoleController {
      * @returns {Promise<void>}
      */
     @Permission("system:role:create")
-    @Post("create")
+    @Post()
     public async create (@Body() body: CreateRequestDto, @User() user: Request["user"]): Promise<void> {
 
-        this.logger.info("[create] started")
         await this.roleService.create(body, user)
-        this.logger.info("[create] completed")
 
     }
 
@@ -118,12 +107,10 @@ export class RoleController {
      * @returns {Promise<void>}
      */
     @Permission("system:role:update")
-    @Post("update")
+    @Post()
     public async update (@Body() body: UpdateRequestDto, @User() user: Request["user"]): Promise<void> {
 
-        this.logger.info("[update] started")
         await this.roleService.update(body, user)
-        this.logger.info("[update] completed")
 
     }
 
@@ -135,12 +122,10 @@ export class RoleController {
      * @returns {Promise<void>}
      */
     @Permission("system:role:update")
-    @Post("updateStatus")
+    @Post()
     public async updateStatus (@Body() body: UpdateStatusRequestDto, @User() user: Request["user"]): Promise<void> {
 
-        this.logger.info("[updateStatus] started")
         await this.roleService.updateStatus(body, user)
-        this.logger.info("[updateStatus] completed")
 
     }
 
@@ -152,12 +137,10 @@ export class RoleController {
      * @returns {Promise<void>}
      */
     @Permission("system:role:update")
-    @Post("updateDataScope")
+    @Post()
     public async updateDataScope (@Body() body: UpdateDataScopeRequestDto, @User() user: Request["user"]): Promise<void> {
 
-        this.logger.info("[updateDataScope] started")
         await this.roleService.updateDataScope(body, user)
-        this.logger.info("[updateDataScope] completed")
 
     }
 
@@ -168,12 +151,10 @@ export class RoleController {
      * @returns {Promise<void>}
      */
     @Permission("system:role:delete")
-    @Post("delete")
+    @Post()
     public async delete (@Body() body: DeleteRequestDto): Promise<void> {
 
-        this.logger.info("[delete] started")
         await this.roleService.delete(body)
-        this.logger.info("[delete] completed")
 
     }
 
@@ -184,12 +165,10 @@ export class RoleController {
      * @returns {Promise<void>}
      */
     @Permission("system:role:delete")
-    @Post("batchDelete")
+    @Post()
     public async batchDelete (@Body() body: BatchDeleteRequestDto): Promise<void> {
 
-        this.logger.info("[batchDelete] started")
         await this.roleService.batchDelete(body)
-        this.logger.info("[batchDelete] completed")
 
     }
 
@@ -201,15 +180,14 @@ export class RoleController {
      * @returns {Promise<PaginationResponseDto<Omit<SysUser, "password" | "deletedAt">>>} 用户列表和总数
      */
     @Permission("system:role:read")
-    @Get("getBoundUserPageList")
+    @Get()
     public async getBoundUserPageList (
         @Query() query: GetBoundUserPageListRequestDto,
         @User() user: Request["user"]
     ): Promise<PaginationResponseDto<Omit<SysUser, "password" | "deletedAt">>> {
 
-        this.logger.info("[getBoundUserPageList] started")
         const data = await this.roleService.getBoundUserPageList(query, user)
-        this.logger.info("[getBoundUserPageList] completed")
+
         return data
 
     }
@@ -222,15 +200,14 @@ export class RoleController {
      * @returns {Promise<PaginationResponseDto<Omit<SysUser, "password" | "deletedAt">>>} 用户列表和总数
      */
     @Permission("system:role:read")
-    @Get("getUnboundUserPageList")
+    @Get()
     public async getUnboundUserPageList (
         @Query() query: GetUnboundUserPageListRequestDto,
         @User() user: Request["user"]
     ): Promise<PaginationResponseDto<Omit<SysUser, "password" | "deletedAt">>> {
 
-        this.logger.info("[getUnboundUserPageList] started")
         const data = await this.roleService.getUnboundUserPageList(query, user)
-        this.logger.info("[getUnboundUserPageList] completed")
+
         return data
 
     }
@@ -242,12 +219,10 @@ export class RoleController {
      * @returns {Promise<void>}
      */
     @Permission("system:role:update")
-    @Post("batchBindUser")
+    @Post()
     public async batchBindUser (@Body() body: BatchBindUserRequestDto): Promise<void> {
 
-        this.logger.info("[batchBindUser] started")
         await this.roleService.batchBindUser(body)
-        this.logger.info("[batchBindUser] completed")
 
     }
 
@@ -258,12 +233,10 @@ export class RoleController {
      * @returns {Promise<void>}
      */
     @Permission("system:role:update")
-    @Post("unbindUser")
+    @Post()
     public async unbindUser (@Body() body: UnbindUserRequestDto): Promise<void> {
 
-        this.logger.info("[unbindUser] started")
         await this.roleService.unbindUser(body)
-        this.logger.info("[unbindUser] completed")
 
     }
 
@@ -274,12 +247,10 @@ export class RoleController {
      * @returns {Promise<void>}
      */
     @Permission("system:role:update")
-    @Post("batchUnbindUser")
+    @Post()
     public async batchUnbindUser (@Body() body: BatchUnbindUserRequestDto): Promise<void> {
 
-        this.logger.info("[batchUnbindUser] started")
         await this.roleService.batchUnbindUser(body)
-        this.logger.info("[batchUnbindUser] completed")
 
     }
 

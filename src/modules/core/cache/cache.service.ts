@@ -31,23 +31,8 @@ export class CacheService implements OnModuleInit, OnModuleDestroy {
     /** HOOKS: 模块初始化 */
     public async onModuleInit (): Promise<void> {
 
-        try {
-
-            this.logger.info("Cache connecting...")
-
-            await this.redisClient.connect()
-
-            this.logger.info("Cache connected")
-
-            this.registerEventListeners()
-
-        }
-        catch (error) {
-
-            this.logger.error("Cache connection failed")
-            throw error
-
-        }
+        await this.redisClient.connect()
+        this.registerEventListeners()
 
     }
 
@@ -56,11 +41,7 @@ export class CacheService implements OnModuleInit, OnModuleDestroy {
 
         try {
 
-            this.logger.info("Cache disconnecting...")
-
             await this.cacheManager.disconnect()
-
-            this.logger.info("Cache disconnected")
 
         }
         catch (error) {
@@ -71,20 +52,30 @@ export class CacheService implements OnModuleInit, OnModuleDestroy {
 
     }
 
-    /** FUN: 注册事件监听器 */
+    /** 是否已记录断连日志 */
+    private isDisconnectLogged: boolean = false
+
+    /** 注册事件监听器 */
     private registerEventListeners (): void {
 
-        // 连接建立事件
-        this.redisClient.on("connect", () => this.logger.info("Cache connecting..."))
-
         // 就绪事件
-        this.redisClient.on("ready", () => this.logger.info("Cache connected"))
+        this.redisClient.on("ready", () => {
 
-        // 重连事件
-        this.redisClient.on("reconnecting", () => this.logger.warn("Cache reconnecting"))
+            this.isDisconnectLogged = false
+            this.logger.info("Cache reconnected")
 
-        // 错误事件 - 自动尝试重连
-        this.redisClient.on("error", (error: Error) => this.logger.error(error, "Cache error"))
+        })
+        // 错误事件
+        this.redisClient.on("error", (error: Error) => {
+
+            if (this.redisClient.isReady || !this.isDisconnectLogged) {
+
+                this.isDisconnectLogged = !this.redisClient.isReady
+                this.logger.error(error, "Cache error")
+
+            }
+
+        })
 
     }
 

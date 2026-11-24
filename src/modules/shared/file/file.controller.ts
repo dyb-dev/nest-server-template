@@ -2,79 +2,95 @@
  * @FileDesc: 文件控制器
  */
 
-import { randomBytes } from "node:crypto"
-import { mkdirSync } from "node:fs"
-import { extname, join } from "node:path"
+import { randomUUID } from "node:crypto"
 
-import { Controller, Post, UploadedFile, UseInterceptors } from "@nestjs/common"
+import { ParseFilePipe, UploadedFile, UseInterceptors } from "@nestjs/common"
 import { FileInterceptor } from "@nestjs/platform-express"
-import dayjs from "dayjs"
-import { diskStorage } from "multer"
-import { InjectPinoLogger } from "nestjs-pino"
+import { uploadToDisk } from "@nestjs/storage"
+import { fileTypeFromBuffer } from "file-type"
 
-import { UploadResponseDto } from "./file.dto"
+import { Controller, Post } from "@/decorators"
 
-import type { PinoLogger } from "nestjs-pino"
+import { PUBLIC_DISK_NAME } from "../../core"
 
-const { VITE_UPLOAD_DIR, VITE_UPLOAD_PREFIX } = import.meta.env
+import { UploadPublicResponseDto } from "./file.dto"
+import { MapUploadExceptionInterceptor } from "./file.interceptor"
+
+import type { StoredUpload } from "@nestjs/storage"
 
 /** 文件控制器 */
-@Controller("file")
+@Controller()
 export class FileController {
 
-    /** 日志记录器 */
-    @InjectPinoLogger(FileController.name)
-    private readonly logger: PinoLogger
-
     /**
-     * 上传
+     * 上传公共文件
      *
-     * @param file 文件
-     * @returns 上传响应 DTO
+     * @param {StoredUpload} file 已存储的文件
+     * @returns {UploadPublicResponseDto} 上传公共文件 响应 DTO
      */
-    @Post("upload")
     @UseInterceptors(
+        MapUploadExceptionInterceptor,
         FileInterceptor("file", {
-            // 磁盘存储
-            storage: diskStorage({
-                // 存储目录
-                destination: (_, __, cb) => {
+            // 存储引擎
+            storage: uploadToDisk({
+                // 磁盘
+                disk: PUBLIC_DISK_NAME,
+                // 存储 key
+                key: file => `uploads/${randomUUID()}${file.extension}`,
+                // 文件类型集合
+                contentTypes: [
+                    "image/jpeg",
+                    "image/png",
+                    "image/webp",
+                    "image/gif",
 
-                    /** 日期目录 */
-                    const dateDir = dayjs().format("YYYY-MM-DD")
-                    /** 完整路径 */
-                    const fullPath = join(VITE_UPLOAD_DIR, dateDir)
-                    // 目录不存在则创建
-                    mkdirSync(fullPath, {
-                        // 递归创建
-                        recursive: true
-                    })
-                    cb(null, fullPath)
+                    "application/pdf",
+
+                    "video/mp4",
+                    "video/webm",
+                    "video/quicktime",
+
+                    "audio/mpeg",
+                    "audio/ogg",
+                    "audio/x-m4a",
+                    "audio/wav"
+                ],
+                // 检测文件类型
+                detectContentType: async bytes => {
+
+                    try {
+
+                        const result = await fileTypeFromBuffer(bytes)
+                        return result?.mime
+
+                    }
+                    catch {
+
+                        return void 0
+
+                    }
 
                 },
-                // 文件名
-                filename: (_, file, cb) => {
-
-                    /** 随机文件名 */
-                    const randomName = randomBytes(16).toString("hex")
-                    /** 文件扩展名 */
-                    const ext = extname(file.originalname)
-                    /** 文件名 */
-                    const filename = `${randomName}${ext}`
-                    cb(null, filename)
-
-                }
-            })
+                // 缓存控制元数据
+                cacheControl: "public, max-age=2592000, immutable"
+            }),
+            // 限制
+            limits: {
+                // 单文件大小
+                fileSize: 10 * 1024 * 1024,
+                // 文件数量
+                files: 1,
+                // 非文件字段数量
+                fields: 0
+            }
         })
     )
-    public upload (@UploadedFile() file: Express.Multer.File): UploadResponseDto {
+    @Post()
+    public uploadPublic (@UploadedFile(new ParseFilePipe()) file: StoredUpload): UploadPublicResponseDto {
 
-        this.logger.info("[upload] started")
-        const data: UploadResponseDto = {
-            path: join(VITE_UPLOAD_PREFIX, file.path.replace(VITE_UPLOAD_DIR, ""))
+        return {
+            path: file.key
         }
-        this.logger.info("[upload] completed")
-        return data
 
     }
 

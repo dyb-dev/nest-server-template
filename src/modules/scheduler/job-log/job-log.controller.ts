@@ -2,25 +2,19 @@
  * @FileDesc: 定时任务日志控制器
  */
 
-import { Controller, Get, Post, Body, Query, Inject } from "@nestjs/common"
-import { InjectPinoLogger } from "nestjs-pino"
+import { Body, Query, Inject } from "@nestjs/common"
 
-import { Permission } from "@/decorators"
+import { Controller, Get, Post, Permission } from "@/decorators"
 import { PaginationResponseDto } from "@/dtos"
 
 import { BatchDeleteRequestDto, GetListRequestDto, GetPageListRequestDto } from "./job-log.dto"
 import { JobLogService } from "./job-log.service"
 
 import type { SysJobLog } from "@/prisma/client"
-import type { PinoLogger } from "nestjs-pino"
 
 /** 定时任务日志控制器 */
-@Controller("job-log")
+@Controller()
 export class JobLogController {
-
-    /** 日志记录器 */
-    @InjectPinoLogger(JobLogController.name)
-    private readonly logger: PinoLogger
 
     /** 定时任务日志服务 */
     @Inject(JobLogService)
@@ -33,12 +27,11 @@ export class JobLogController {
      * @returns {Promise<SysJobLog[]>} 日志列表
      */
     @Permission("system:job:read")
-    @Get("getList")
+    @Get()
     public async getList (@Query() query: GetListRequestDto): Promise<SysJobLog[]> {
 
-        this.logger.info("[getList] started")
         const data = await this.jobLogService.getList(query)
-        this.logger.info("[getList] completed")
+
         return data
 
     }
@@ -50,12 +43,11 @@ export class JobLogController {
      * @returns {Promise<PaginationResponseDto<SysJobLog>>} 日志列表和总数
      */
     @Permission("system:job:read")
-    @Get("getPageList")
+    @Get()
     public async getPageList (@Query() query: GetPageListRequestDto): Promise<PaginationResponseDto<SysJobLog>> {
 
-        this.logger.info("[getPageList] started")
         const data = await this.jobLogService.getPageList(query)
-        this.logger.info("[getPageList] completed")
+
         return data
 
     }
@@ -67,12 +59,10 @@ export class JobLogController {
      * @returns {Promise<void>}
      */
     @Permission("system:job:delete")
-    @Post("batchDelete")
+    @Post()
     public async batchDelete (@Body() body: BatchDeleteRequestDto): Promise<void> {
 
-        this.logger.info("[batchDelete] started")
         await this.jobLogService.batchDelete(body)
-        this.logger.info("[batchDelete] completed")
 
     }
 
@@ -82,12 +72,10 @@ export class JobLogController {
      * @returns {Promise<void>}
      */
     @Permission("system:job:delete")
-    @Post("deleteAll")
+    @Post()
     public async deleteAll (): Promise<void> {
 
-        this.logger.info("[deleteAll] started")
         await this.jobLogService.deleteAll()
-        this.logger.info("[deleteAll] completed")
 
     }
 
