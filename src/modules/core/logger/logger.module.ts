@@ -6,6 +6,7 @@ import { LoggerModule as PinoLoggerModule } from "nestjs-pino"
 import { stdSerializers } from "pino"
 
 import pkg from "@/../package.json"
+import { isDevEnv } from "@/utils"
 
 import type { DynamicModule } from "@nestjs/common"
 import type { PrettyOptions } from "pino-pretty"
@@ -24,7 +25,7 @@ export class LoggerModule {
                         // 应用名称
                         name: pkg.name,
                         // 日志级别
-                        level: import.meta.env.DEV ? "debug" : "info",
+                        level: isDevEnv() ? "debug" : "info",
                         // 是否启用自动日志
                         autoLogging: false,
                         // 序列化
@@ -38,7 +39,7 @@ export class LoggerModule {
                             err: "error"
                         },
                         // 传输配置
-                        transport: import.meta.env.DEV
+                        transport: isDevEnv()
                             ? {
                                 target: "pino-pretty",
                                 options: {

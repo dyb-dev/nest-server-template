@@ -60,7 +60,7 @@ export class CoreModule {
                                 // 自定义 PrismaClient 注入令牌
                                 prismaInjectionToken: DatabaseService,
                                 // 数据库
-                                sqlFlavor: import.meta.env.VITE_DATABASE_URL.split("://")[0] as SQLFlavor
+                                sqlFlavor: process.env.DATABASE_URL.split("://")[0] as SQLFlavor
                             })
                         })
                     ]

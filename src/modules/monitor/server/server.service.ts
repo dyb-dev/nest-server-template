@@ -156,7 +156,7 @@ export class ServerService {
         return {
             nodeVersion: process.version,
             pid: process.pid,
-            env: import.meta.env.MODE,
+            env: process.env.NODE_ENV as string,
             uptime: Math.floor(process.uptime()),
             memory
         }

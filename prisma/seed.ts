@@ -2,19 +2,20 @@
  * @FileDesc: 初始化种子数据
  */
 
+import "../load-env"
+
 import { PrismaPg } from "@prisma/adapter-pg"
 import { hash } from "bcrypt"
 import { Pool } from "pg"
 
 import { PrismaClient, SysMenuType } from "../src/prisma/client"
-import { VITE_ENV } from "../vite.config"
 
 import type { Prisma } from "../src/prisma/client"
 
 /** 连接池 */
 const pool = new Pool({
     // 连接 URL
-    connectionString: VITE_ENV.VITE_DATABASE_URL
+    connectionString: process.env.DATABASE_URL
 })
 /** 驱动适配器 */
 const adapter = new PrismaPg(pool)

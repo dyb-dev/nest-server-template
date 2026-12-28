@@ -11,7 +11,7 @@ import { CryptoOperationException } from "@/exceptions"
 
 import type { CipherGCMTypes } from "node:crypto"
 
-const { VITE_RSA_PUBLIC_SECRET, VITE_RSA_PRIVATE_SECRET, VITE_AES_SECRET, VITE_HMAC_SECRET } = import.meta.env
+const { RSA_PUBLIC_SECRET, RSA_PRIVATE_SECRET, AES_SECRET, HMAC_SECRET } = process.env
 
 /** 加解密服务 */
 @Injectable()
@@ -44,7 +44,7 @@ export class CryptoService {
     public rsaEncrypt (data: string): string {
 
         const encrypted = publicEncrypt(
-            { key: VITE_RSA_PUBLIC_SECRET, padding: this.RSA_PADDING, oaepHash: this.RSA_OAEP_HASH },
+            { key: RSA_PUBLIC_SECRET, padding: this.RSA_PADDING, oaepHash: this.RSA_OAEP_HASH },
             Buffer.from(data, "utf-8")
         )
         return encrypted.toString("base64")
@@ -60,7 +60,7 @@ export class CryptoService {
     public rsaDecrypt (encryptedData: string): string {
 
         const decrypted = privateDecrypt(
-            { key: VITE_RSA_PRIVATE_SECRET, padding: this.RSA_PADDING, oaepHash: this.RSA_OAEP_HASH },
+            { key: RSA_PRIVATE_SECRET, padding: this.RSA_PADDING, oaepHash: this.RSA_OAEP_HASH },
             Buffer.from(encryptedData, "base64")
         )
         return decrypted.toString("utf-8")
@@ -125,7 +125,7 @@ export class CryptoService {
 
         try {
 
-            const { encryptedData, iv, authTag } = this.aesEncrypt(value, VITE_AES_SECRET)
+            const { encryptedData, iv, authTag } = this.aesEncrypt(value, AES_SECRET)
             return `${encryptedData}:${iv}:${authTag}`
 
         }
@@ -156,7 +156,7 @@ export class CryptoService {
         try {
 
             const [encryptedData, iv, authTag] = parts
-            return this.aesDecrypt(encryptedData, iv, authTag, VITE_AES_SECRET)
+            return this.aesDecrypt(encryptedData, iv, authTag, AES_SECRET)
 
         }
         catch (error) {
@@ -230,7 +230,7 @@ export class CryptoService {
      */
     public computeHmac (value: string): string {
 
-        return createHmac(this.HMAC_ALGORITHM, VITE_HMAC_SECRET).update(value).digest("hex")
+        return createHmac(this.HMAC_ALGORITHM, HMAC_SECRET).update(value).digest("hex")
 
     }
 

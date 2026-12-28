@@ -4,7 +4,7 @@
 
 {
     "extends": "@dyb-dev/ts-config/node",
-    "include": ["prisma/**/*.ts", "src/**/*.ts", "src/**/*.d.ts", "prisma.config.ts", "vite.config.ts"],
+    "include": ["prisma/**/*.ts", "src/**/*.ts", "src/**/*.d.ts", "load-env.ts", "prisma.config.ts", "vite.config.ts"],
     "exclude": ["node_modules", "**/node_modules", ".claude", ".history"],
     "compilerOptions": {
         // 指定要包含的类型定义文件

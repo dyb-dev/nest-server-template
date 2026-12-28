@@ -2,15 +2,18 @@
  * @FileDesc: 应用入口文件
  */
 
+import "../load-env"
+
 import { NestApplication, NestFactory } from "@nestjs/core"
 import { Logger } from "nestjs-pino"
 
 import { AppModule } from "@/app.module"
 import { ProcessErrorService } from "@/modules"
+import { isDevEnv } from "@/utils"
 
 import type { NestExpressApplication } from "@nestjs/platform-express"
 
-const { DEV, PROD, VITE_GLOBAL_PREFIX, VITE_STORAGE_ROOT, VITE_PORT } = import.meta.env
+const { GLOBAL_PREFIX, STORAGE_ROOT, PORT } = process.env
 
 // 创建应用
 export const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -27,21 +30,21 @@ processErrorService.setApp(app)
 app.set("trust proxy", 1)
 
 // 设置全局前缀
-app.setGlobalPrefix(VITE_GLOBAL_PREFIX)
+app.setGlobalPrefix(GLOBAL_PREFIX)
 
 // 使用静态资源
-DEV && app.useStaticAssets(VITE_STORAGE_ROOT)
+isDevEnv() && app.useStaticAssets(STORAGE_ROOT)
 
 // 启用关闭钩子
 app.enableShutdownHooks()
 
 // 生产环境
-if (PROD) {
+if (!isDevEnv()) {
 
     try {
 
         // 监听端口
-        await app.listen(VITE_PORT)
+        await app.listen(PORT)
         // 记录启动成功
         app.get(Logger).log("Nest application successfully started", NestApplication.name)
 

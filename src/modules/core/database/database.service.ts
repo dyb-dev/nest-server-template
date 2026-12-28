@@ -37,7 +37,7 @@ export class DatabaseService extends PrismaClient implements OnModuleInit, OnMod
                     client_encoding: "UTF8",
 
                     // 连接 URL
-                    connectionString: import.meta.env.VITE_DATABASE_URL,
+                    connectionString: process.env.DATABASE_URL,
 
                     // 最小连接数
                     min: 5,

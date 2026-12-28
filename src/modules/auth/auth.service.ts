@@ -9,6 +9,7 @@ import dayjs from "dayjs"
 import { omit } from "es-toolkit"
 
 import { BusinessLogicException, RefreshTokenException } from "@/exceptions"
+import { isDevEnv } from "@/utils"
 
 import { DatabaseService } from "../core"
 import { LoginLogService, LoginSessionService } from "../monitor"
@@ -35,7 +36,7 @@ interface JwtPayload {
     exp: number
 }
 
-const { PROD, VITE_ACCESS_TOKEN_SECRET, VITE_REFRESH_TOKEN_SECRET } = import.meta.env
+const { ACCESS_TOKEN_SECRET, REFRESH_TOKEN_SECRET } = process.env
 
 /** 认证服务 */
 @Injectable()
@@ -82,7 +83,7 @@ export class AuthService {
         // 整个站点可访问，如需子域访问需设置 domain 属性
         path: "/",
         // 是否仅在 HTTPS 下携带
-        secure: PROD,
+        secure: !isDevEnv(),
         // 是否禁止 JS 访问
         httpOnly: true
     }
@@ -354,7 +355,7 @@ export class AuthService {
         try {
 
             const payload = await this.jwtService.verifyAsync<JwtPayload>(accessToken, {
-                secret: VITE_ACCESS_TOKEN_SECRET
+                secret: ACCESS_TOKEN_SECRET
             })
 
             return payload
@@ -379,7 +380,7 @@ export class AuthService {
         try {
 
             const payload = await this.jwtService.verifyAsync<JwtPayload>(refreshToken, {
-                secret: VITE_REFRESH_TOKEN_SECRET
+                secret: REFRESH_TOKEN_SECRET
             })
 
             return payload
@@ -427,7 +428,7 @@ export class AuthService {
      */
     private generateAccessToken (sub: number, username: string, exp: number): Promise<string> {
 
-        return this.jwtService.signAsync({ sub, username, exp }, { secret: VITE_ACCESS_TOKEN_SECRET })
+        return this.jwtService.signAsync({ sub, username, exp }, { secret: ACCESS_TOKEN_SECRET })
 
     }
 
@@ -441,7 +442,7 @@ export class AuthService {
      */
     private generateRefreshToken (sub: number, username: string, exp: number): Promise<string> {
 
-        return this.jwtService.signAsync({ sub, username, exp }, { secret: VITE_REFRESH_TOKEN_SECRET })
+        return this.jwtService.signAsync({ sub, username, exp }, { secret: REFRESH_TOKEN_SECRET })
 
     }
 

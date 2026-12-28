@@ -103,7 +103,7 @@ implements OnModuleInit, OnApplicationBootstrap, OnModuleDestroy, BeforeApplicat
     public async getDemoList (@Body() body: GetDemoListRequestDto): Promise<string[]> {
 
         /** 缓存键 */
-        const cacheKey = join(import.meta.env.VITE_GLOBAL_PREFIX, "demo", "getDemoList")
+        const cacheKey = join(process.env.GLOBAL_PREFIX, "demo", "getDemoList")
 
         // 尝试从缓存获取
         let data = await this.cacheManager.get<string[]>(cacheKey)

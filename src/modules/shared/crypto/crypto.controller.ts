@@ -20,7 +20,7 @@ export class CryptoController {
     public getPublicSecret (): GetPublicSecretResponseDto {
 
         const data: GetPublicSecretResponseDto = {
-            publicSecret: import.meta.env.VITE_RSA_PUBLIC_SECRET
+            publicSecret: process.env.RSA_PUBLIC_SECRET
         }
 
         return data

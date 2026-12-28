@@ -14,7 +14,7 @@ const BASE_OPTIONS: QueueBaseOptions & KeyPrefixOptions = {
     // 连接选项
     connection: {
         // 连接 redis 时，请确保 redis.conf 设置 (持久化: appendonly yes) 和 (最大内存策略: maxmemory-policy noeviction)
-        url: import.meta.env.VITE_CACHE_URL,
+        url: process.env.CACHE_URL,
         // 连接超时时间 (毫秒)
         connectTimeout: 10000
     },

@@ -2,18 +2,17 @@
  * @FileDesc: vite 配置
  */
 
-import { defineConfig, loadEnv } from "vite"
-import { VitePluginNode } from "vite-plugin-node"
+import "./load-env"
 
-/** 获取 .env 文件的环境变量 */
-export const VITE_ENV = loadEnv(process.env.NODE_ENV as string, process.cwd()) as ImportMetaEnv
+import { defineConfig } from "vite"
+import { VitePluginNode } from "vite-plugin-node"
 
 export default defineConfig({
     server: {
         // 允许任何来源的请求，默认：'localhost'
         host: "0.0.0.0",
         // 端口号 默认: 5173
-        port: Number(VITE_ENV.VITE_PORT),
+        port: Number(process.env.PORT),
         // 端口被占用时是否报错退出 默认: false
         strictPort: true
     },

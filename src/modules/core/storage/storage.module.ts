@@ -4,17 +4,18 @@
 
 import { StorageModule as NestStorageModule, LocalDisk, S3Disk } from "@nestjs/storage"
 
+import { isDevEnv } from "@/utils"
+
 import type { DynamicModule } from "@nestjs/common"
 
 const {
-    DEV,
-    VITE_STORAGE_ROOT,
-    VITE_STORAGE_ENDPOINT,
-    VITE_STORAGE_REGION,
-    VITE_STORAGE_PUBLIC_BUCKET,
-    VITE_STORAGE_PUBLIC_ACCESS_KEY_ID,
-    VITE_STORAGE_PUBLIC_ACCESS_KEY_SECRET
-} = import.meta.env
+    STORAGE_ROOT,
+    STORAGE_ENDPOINT,
+    STORAGE_REGION,
+    STORAGE_PUBLIC_BUCKET,
+    STORAGE_PUBLIC_ACCESS_KEY_ID,
+    STORAGE_PUBLIC_ACCESS_KEY_SECRET
+} = process.env
 
 /** 公共磁盘名称 */
 export const PUBLIC_DISK_NAME: string = "public"
@@ -33,22 +34,22 @@ export class StorageModule {
                     default: PUBLIC_DISK_NAME,
                     // 磁盘集合
                     disks: {
-                        [PUBLIC_DISK_NAME]: DEV
+                        [PUBLIC_DISK_NAME]: isDevEnv()
                             ? new LocalDisk({
                                 // 根目录
-                                root: VITE_STORAGE_ROOT
+                                root: STORAGE_ROOT
                             })
                             : new S3Disk({
                                 // 地址
-                                endpoint: VITE_STORAGE_ENDPOINT,
+                                endpoint: STORAGE_ENDPOINT,
                                 // 地域
-                                region: VITE_STORAGE_REGION,
+                                region: STORAGE_REGION,
                                 // 桶名称
-                                bucket: VITE_STORAGE_PUBLIC_BUCKET,
+                                bucket: STORAGE_PUBLIC_BUCKET,
                                 // 账号凭证
                                 credentials: {
-                                    accessKeyId: VITE_STORAGE_PUBLIC_ACCESS_KEY_ID,
-                                    secretAccessKey: VITE_STORAGE_PUBLIC_ACCESS_KEY_SECRET
+                                    accessKeyId: STORAGE_PUBLIC_ACCESS_KEY_ID,
+                                    secretAccessKey: STORAGE_PUBLIC_ACCESS_KEY_SECRET
                                 },
                                 // 是否重试
                                 retry: false,

@@ -2,9 +2,9 @@
  * @FileDesc: prisma 配置
  */
 
-import { defineConfig } from "prisma/config"
+import "./load-env"
 
-import { VITE_ENV } from "./vite.config"
+import { defineConfig } from "prisma/config"
 
 export default defineConfig({
     // Prisma Schema 文件
@@ -19,6 +19,6 @@ export default defineConfig({
     // 数据源配置
     datasource: {
         // 数据库连接 URL
-        url: VITE_ENV.VITE_DATABASE_URL
+        url: process.env.DATABASE_URL
     }
 })
